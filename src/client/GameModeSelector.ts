@@ -15,6 +15,7 @@ import { HostLobbyModal } from "./HostLobbyModal";
 import { JoinLobbyModal } from "./JoinLobbyModal";
 import { PublicLobbySocket } from "./LobbySocket";
 import { JoinLobbyEvent } from "./Main";
+import { ensureGLCompatible } from "./render/gl/initGL";
 import { SinglePlayerModal } from "./SinglePlayerModal";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 import { UsernameInput } from "./UsernameInput";
@@ -82,6 +83,10 @@ export class GameModeSelector extends LitElement {
   private handleValidityChange = (e: Event) => {
     this.inputValid = (e as CustomEvent).detail?.isValid ?? true;
   };
+
+  public start() {
+    this.lobbySocket.start();
+  }
 
   public stop() {
     this.lobbySocket.stop();
@@ -247,11 +252,13 @@ export class GameModeSelector extends LitElement {
 
   private openRankedMenu = () => {
     if (!this.validateUsername()) return;
+    if (!ensureGLCompatible()) return;
     window.showPage?.("page-ranked");
   };
 
   private openSinglePlayerModal = () => {
     if (!this.validateUsername()) return;
+    if (!ensureGLCompatible()) return;
     (
       document.querySelector("single-player-modal") as SinglePlayerModal
     )?.open();
@@ -259,11 +266,13 @@ export class GameModeSelector extends LitElement {
 
   private openHostLobby = () => {
     if (!this.validateUsername()) return;
+    if (!ensureGLCompatible()) return;
     (document.querySelector("host-lobby-modal") as HostLobbyModal)?.open();
   };
 
   private openJoinLobby = () => {
     if (!this.validateUsername()) return;
+    if (!ensureGLCompatible()) return;
     (document.querySelector("join-lobby-modal") as JoinLobbyModal)?.open();
   };
 
@@ -421,6 +430,7 @@ export class GameModeSelector extends LitElement {
 
   private validateAndJoin(lobby: PublicGameInfo) {
     if (!this.validateUsername()) return;
+    if (!ensureGLCompatible()) return;
 
     this.dispatchEvent(
       new CustomEvent("join-lobby", {

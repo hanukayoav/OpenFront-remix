@@ -1,6 +1,10 @@
 import { createLocalJWKSet, JWK } from "jose";
 import { z } from "zod";
 import {
+  DEFAULT_PUBLIC_HOMEPAGE_URL,
+  resolveCanonicalUrl,
+} from "../core/AssetUrls";
+import {
   GameEnv,
   JwksSchema,
   parseGameEnv,
@@ -8,6 +12,8 @@ import {
 import { GameID } from "../core/Schemas";
 import { generateID, simpleHash } from "../core/Util";
 import { resolveRuntimeGitCommit } from "./BuildMetadata";
+
+export { DEFAULT_PUBLIC_HOMEPAGE_URL, resolveCanonicalUrl };
 
 type LocalJwkSet = ReturnType<typeof createLocalJWKSet>;
 
@@ -191,6 +197,9 @@ export class ServerEnv {
   }
   static subdomain(): string {
     return process.env.SUBDOMAIN ?? "";
+  }
+  static canonicalUrl(): string {
+    return resolveCanonicalUrl(ServerEnv.domain(), ServerEnv.subdomain());
   }
   static otelEnabled(): boolean {
     return (

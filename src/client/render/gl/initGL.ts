@@ -22,6 +22,32 @@ export type GLResult =
     }
   | { gl: null; status: "software" | "unsupported"; renderer: string };
 
+export type GLCompatibilityCheck =
+  | { ok: true; status: "ok" }
+  | {
+      ok: true;
+      status: "limited";
+      renderer: string;
+      maxTextureSize: number;
+    }
+  | { ok: false; status: "software" | "unsupported"; renderer: string };
+
+export interface ShowGLGateOptions {
+  onBack?: () => void;
+  backLabel?: string;
+}
+
+/**
+ * Exact WebGL2 context attributes required by MapRenderer. Shared between
+ * renderer construction and pre-setup compatibility probing so both enforce
+ * identical requirements.
+ */
+export const MAP_RENDERER_GL_ATTRS: Readonly<WebGLContextAttributes> = {
+  alpha: false,
+  antialias: false,
+  powerPreference: "high-performance",
+};
+
 // The renderer unconditionally allocates a PALETTE_SIZE-wide (4096) palette
 // texture, so a context whose MAX_TEXTURE_SIZE is below that renders wrong:
 // the oversized texImage2D calls fail silently and territory/map areas come
@@ -84,7 +110,49 @@ export function initGL(
   if (!probe) return { gl: null, status: "unsupported", renderer: "" };
 
   // WebGL2 exists but couldn't be obtained accelerated → treat as software.
-  return { gl: null, status: "software", renderer: readRenderer(probe) };
+  const renderer = readRenderer(probe);
+  probe.getExtension("WEBGL_lose_context")?.loseContext();
+  return { gl: null, status: "software", renderer };
+}
+
+/**
+ * Preflight check using the renderer's exact WebGL2 requirements so players
+ * learn immediately if their browser lacks GPU-accelerated WebGL2 before
+ * spending time configuring a match. Releases the throwaway context right away.
+ */
+export function probeGLSupport(): GLCompatibilityCheck {
+  const canvas = document.createElement("canvas");
+  const res = initGL(canvas, MAP_RENDERER_GL_ATTRS);
+  if (res.gl) {
+    res.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  if (res.status === "ok") {
+    return { ok: true, status: "ok" };
+  }
+  if (res.status === "limited") {
+    return {
+      ok: true,
+      status: "limited",
+      renderer: res.renderer,
+      maxTextureSize: res.maxTextureSize,
+    };
+  }
+  return { ok: false, status: res.status, renderer: res.renderer };
+}
+
+/**
+ * Check WebGL2 compatibility before entering match setup. Returns true when
+ * the renderer can run (including "limited", which warns at map start), or
+ * false after tracking and displaying the WebGL gate.
+ */
+export function ensureGLCompatible(options?: ShowGLGateOptions): boolean {
+  const res = probeGLSupport();
+  if (!res.ok) {
+    trackGLInit(res.status, res.renderer);
+    showGLGate(res.status, options);
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -127,16 +195,43 @@ export function trackGLInit(
  * per-browser fix steps live in the <webgl-gate> Lit component, which is loaded
  * on demand — it's only ever needed in this failure case.
  */
-export function showGLGate(status: WebGLGateStatus): void {
-  if (document.querySelector("webgl-gate")) {
+export function showGLGate(
+  status: WebGLGateStatus,
+  options?: ShowGLGateOptions,
+): void {
+  const existing = document.querySelector("webgl-gate") as
+    | (HTMLElement & {
+        status: WebGLGateStatus;
+        onBack?: () => void;
+        backLabel?: string;
+      })
+    | null;
+  if (existing) {
+    existing.status = status;
+    existing.onBack = options?.onBack;
+    if (options?.backLabel) {
+      existing.backLabel = options.backLabel;
+    }
     return;
   }
   void import("../../components/WebGLGate").then(({ WebGLGate }) => {
-    if (document.querySelector("webgl-gate")) {
+    const current = document.querySelector("webgl-gate") as InstanceType<
+      typeof WebGLGate
+    > | null;
+    if (current) {
+      current.status = status;
+      current.onBack = options?.onBack;
+      if (options?.backLabel) {
+        current.backLabel = options.backLabel;
+      }
       return;
     }
     const gate = new WebGLGate();
     gate.status = status;
+    gate.onBack = options?.onBack;
+    if (options?.backLabel) {
+      gate.backLabel = options.backLabel;
+    }
     document.body.appendChild(gate);
   });
 }

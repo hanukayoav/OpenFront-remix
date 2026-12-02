@@ -82,11 +82,19 @@ const SAFARI_NOTES: string[] = [
 @customElement("webgl-gate")
 export class WebGLGate extends LitElement {
   @property() status: WebGLGateStatus = "software";
+  @property({ attribute: false }) onBack?: () => void;
+  @property() backLabel = "Back to Menu";
 
   // Render into light DOM so global styles (Tailwind utilities, bg-surface) apply.
   createRenderRoot() {
     return this;
   }
+
+  private handleBack = () => {
+    const onBack = this.onBack;
+    this.remove();
+    onBack?.();
+  };
 
   render() {
     const limited = this.status === "limited";
@@ -139,13 +147,24 @@ export class WebGLGate extends LitElement {
           ${limited
             ? html`
                 <button
+                  type="button"
+                  data-testid="webgl-gate-continue"
                   class="mt-5 w-full py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-bold text-white transition-colors"
                   @click=${() => this.remove()}
                 >
                   Continue anyway
                 </button>
               `
-            : null}
+            : html`
+                <button
+                  type="button"
+                  data-testid="webgl-gate-back"
+                  class="mt-5 w-full py-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-bold text-white transition-colors cursor-pointer"
+                  @click=${this.handleBack}
+                >
+                  ${this.backLabel}
+                </button>
+              `}
         </div>
       </div>
     `;

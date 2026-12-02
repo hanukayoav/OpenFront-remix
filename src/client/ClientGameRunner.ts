@@ -198,14 +198,33 @@ export function joinLobby(
 
           const startingModal = document.querySelector(
             "game-starting-modal",
-          ) as HTMLElement;
+          ) as (HTMLElement & { hide?: () => void }) | null;
           if (startingModal) {
-            startingModal.classList.add("hidden");
+            startingModal.hide?.();
           }
           // No GPU-accelerated WebGL2: gate with an actionable message rather
-          // than the generic crash modal (the game would crawl at ~1fps).
+          // than the generic crash modal (the game would crawl at ~1fps), and
+          // tear down the lobby so the player has a clean way back to the menu.
           if (e instanceof GLUnavailableError) {
-            showGLGate(e.glStatus);
+            const leaveFailedLobby = () => {
+              document.dispatchEvent(
+                new CustomEvent("leave-lobby", {
+                  detail: {
+                    lobby: lobbyConfig.gameID,
+                    cause: "gl-unavailable",
+                  },
+                  bubbles: true,
+                  composed: true,
+                }),
+              );
+            };
+            leaveFailedLobby();
+            showGLGate(e.glStatus, {
+              onBack: () => {
+                leaveFailedLobby();
+                window.showPage?.("page-play");
+              },
+            });
             return;
           }
           showErrorModal(

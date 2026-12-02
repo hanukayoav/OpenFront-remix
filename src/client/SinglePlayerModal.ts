@@ -27,6 +27,7 @@ import { modalHeader } from "./components/ui/ModalHeader";
 import { getPlayerCosmetics } from "./Cosmetics";
 import { crazyGamesSDK } from "./CrazyGamesSDK";
 import { JoinLobbyEvent } from "./Main";
+import { ensureGLCompatible } from "./render/gl/initGL";
 import { UsernameInput } from "./UsernameInput";
 import {
   getBotsForCompactMap,
@@ -113,6 +114,13 @@ async function loadAchievementEligibleMaps(): Promise<Set<GameMapType> | null> {
 @customElement("single-player-modal")
 export class SinglePlayerModal extends BaseModal {
   protected routerName = "single-player";
+
+  public override open(): void {
+    if (!ensureGLCompatible()) {
+      return;
+    }
+    super.open();
+  }
 
   @state() private selectedMap: GameMapType = DEFAULT_OPTIONS.selectedMap;
   @state() private selectedDifficulty: Difficulty =

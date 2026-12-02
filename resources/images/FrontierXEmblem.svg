@@ -239,7 +239,7 @@
     <polygon points="384,138 328,116 128,374 184,396" fill="#0084d1"/>
   </g>
 
-  <!-- --- Branch 1: Top-Left Arm --- -->
+  <!-- Branch 1: Top-Left Arm -->
   <!-- Light Facet -->
   <polygon points="256,268 256,242 168,132 136,150"
            fill="url(#ca-x-top-left-light)" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.5"/>
@@ -247,7 +247,7 @@
   <polygon points="256,268 232,286 148,184 136,150"
            fill="url(#ca-x-top-left-dark)" stroke="#0084d1" stroke-width="0.8"/>
 
-  <!-- --- Branch 2: Top-Right Arm --- -->
+  <!-- Branch 2: Top-Right Arm -->
   <!-- Light Facet -->
   <polygon points="256,268 256,242 344,132 376,150"
            fill="url(#ca-x-top-right-light)" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.5"/>
@@ -255,7 +255,7 @@
   <polygon points="256,268 280,286 364,184 376,150"
            fill="url(#ca-x-top-right-dark)" stroke="#0084d1" stroke-width="0.8"/>
 
-  <!-- --- Branch 3: Bottom-Left Arm (Anchoring into Chevron) --- -->
+  <!-- Branch 3: Bottom-Left Arm (Anchoring into Chevron) -->
   <!-- Light Facet -->
   <polygon points="256,268 232,286 160,378 178,398 256,310"
            fill="url(#ca-x-bot-left-light)" stroke="#00c8ff" stroke-width="0.8"/>
@@ -263,7 +263,7 @@
   <polygon points="256,310 178,398 214,418 256,346"
            fill="url(#ca-x-bot-left-dark)" stroke="#005080" stroke-width="0.8"/>
 
-  <!-- --- Branch 4: Bottom-Right Arm (Anchoring into Chevron) --- -->
+  <!-- Branch 4: Bottom-Right Arm (Anchoring into Chevron) -->
   <!-- Light Facet -->
   <polygon points="256,268 280,286 352,378 334,398 256,310"
            fill="url(#ca-x-bot-right-light)" stroke="#00c8ff" stroke-width="0.8"/>
