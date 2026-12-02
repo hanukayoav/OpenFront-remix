@@ -275,10 +275,23 @@ export class GameRightSidebar extends LitElement implements Controller {
   private async onExitButtonClick() {
     const isAlive = this.game.myPlayer()?.isAlive();
     if (isAlive) {
+      const shouldPauseForConfirm =
+        this._isSinglePlayer && !this.game.config().isReplay();
+      const wasAlreadyPaused = this.isPaused;
+      if (shouldPauseForConfirm && !wasAlreadyPaused) {
+        this.isPaused = true;
+        this.eventBus.emit(new PauseGameIntentEvent(true));
+      }
       const isConfirmed = await showInGameConfirm(
         translateText("help_modal.exit_confirmation"),
       );
-      if (!isConfirmed) return;
+      if (!isConfirmed) {
+        if (shouldPauseForConfirm && !wasAlreadyPaused) {
+          this.isPaused = false;
+          this.eventBus.emit(new PauseGameIntentEvent(false));
+        }
+        return;
+      }
     }
     await crazyGamesSDK.requestMidgameAd();
     await crazyGamesSDK.gameplayStop();
@@ -380,29 +393,60 @@ export class GameRightSidebar extends LitElement implements Controller {
         <!-- Buttons -->
         ${this.maybeRenderReplayButtons()}
 
-        <div class="cursor-pointer" @click=${this.onSettingsButtonClick}>
-          <img src=${settingsIcon} alt="settings" width="20" height="20" />
-        </div>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center p-1 rounded cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-1 focus-visible:ring-offset-gray-900 transition-colors"
+          aria-label="Settings"
+          title="Settings"
+          @click=${this.onSettingsButtonClick}
+        >
+          <img
+            src=${settingsIcon}
+            alt=""
+            aria-hidden="true"
+            width="20"
+            height="20"
+          />
+        </button>
 
         ${document.fullscreenEnabled && !this.onCrazyGames
-          ? html`<div
-              class="cursor-pointer"
+          ? html`<button
+              type="button"
+              class="inline-flex items-center justify-center p-1 rounded cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-1 focus-visible:ring-offset-gray-900 transition-colors"
+              aria-label=${this.isFullscreen
+                ? translateText("fullscreen.exit")
+                : translateText("fullscreen.enter")}
+              aria-pressed=${String(this.isFullscreen)}
+              title=${this.isFullscreen
+                ? translateText("fullscreen.exit")
+                : translateText("fullscreen.enter")}
               @click=${this.onFullscreenButtonClick}
             >
               <img
                 src=${this.isFullscreen ? exitFullscreenIcon : fullscreenIcon}
-                alt=${this.isFullscreen
-                  ? translateText("fullscreen.exit")
-                  : translateText("fullscreen.enter")}
+                alt=""
+                aria-hidden="true"
                 width="20"
                 height="20"
               />
-            </div>`
+            </button>`
           : ""}
 
-        <div class="cursor-pointer" @click=${this.onExitButtonClick}>
-          <img src=${exitIcon} alt="exit" width="20" height="20" />
-        </div>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center p-1 rounded cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-1 focus-visible:ring-offset-gray-900 transition-colors"
+          aria-label="Exit game"
+          title="Exit game"
+          @click=${this.onExitButtonClick}
+        >
+          <img
+            src=${exitIcon}
+            alt=""
+            aria-hidden="true"
+            width="20"
+            height="20"
+          />
+        </button>
       </aside>
       <doomsday-clock-panel
         .game=${this.game}
@@ -421,48 +465,68 @@ export class GameRightSidebar extends LitElement implements Controller {
     // The host of a private lobby can start a fresh lobby at any time, without
     // waiting to die or for the game to end.
     const showNewLobbyButton = this.isLobbyCreator && this.isPrivateLobby;
+    const toolbarButtonClass =
+      "inline-flex items-center justify-center p-1 rounded cursor-pointer hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-1 focus-visible:ring-offset-gray-900 transition-colors";
 
     return html`
       ${isReplayOrSingleplayer
         ? html`
-            <div class="cursor-pointer" @click=${this.toggleReplayPanel}>
+            <button
+              type="button"
+              class=${toolbarButtonClass}
+              aria-label="Replay controls"
+              aria-pressed=${String(this._isReplayVisible)}
+              title="Replay controls"
+              @click=${this.toggleReplayPanel}
+            >
               <img
                 src=${FastForwardIconSolid}
-                alt="replay"
+                alt=""
+                aria-hidden="true"
                 width="20"
                 height="20"
               />
-            </div>
+            </button>
           `
         : ""}
       ${showPauseButton
         ? html`
-            <div class="cursor-pointer" @click=${this.onPauseButtonClick}>
+            <button
+              type="button"
+              class=${toolbarButtonClass}
+              aria-label=${this.isPaused ? "Resume game" : "Pause game"}
+              aria-pressed=${String(this.isPaused)}
+              title=${this.isPaused ? "Resume game" : "Pause game"}
+              @click=${this.onPauseButtonClick}
+            >
               <img
                 src=${this.isPaused ? playIcon : pauseIcon}
-                alt="play/pause"
+                alt=""
+                aria-hidden="true"
                 width="20"
                 height="20"
               />
-            </div>
+            </button>
           `
         : ""}
       ${showNewLobbyButton
         ? html`
-            <div
-              class="cursor-pointer ${this.newLobbyRequested
-                ? "opacity-50 pointer-events-none"
-                : ""}"
-              @click=${this.onNewLobbyButtonClick}
+            <button
+              type="button"
+              class="${toolbarButtonClass} disabled:opacity-50 disabled:pointer-events-none"
+              ?disabled=${this.newLobbyRequested}
+              aria-label=${translateText("win_modal.new_lobby")}
               title=${translateText("win_modal.new_lobby")}
+              @click=${this.onNewLobbyButtonClick}
             >
               <img
                 src=${newLobbyIcon}
-                alt=${translateText("win_modal.new_lobby")}
+                alt=""
+                aria-hidden="true"
                 width="20"
                 height="20"
               />
-            </div>
+            </button>
           `
         : ""}
     `;
