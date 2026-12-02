@@ -3,6 +3,7 @@ import { PlayerBuildableUnitType, UnitType } from "../core/game/Game";
 import { UserSettings } from "../core/game/UserSettings";
 import { Platform } from "./Platform";
 import { UIState } from "./UIState";
+import { isBlockingInGameModalOpen } from "./hud/layers/ModalFocusTrap";
 import { ReplaySpeedMultiplier } from "./utilities/ReplaySpeedMultiplier";
 import { GameView, UnitView } from "./view";
 
@@ -560,6 +561,11 @@ export class InputHandler {
     this.pointers.clear();
 
     this.moveInterval = setInterval(() => {
+      if (isBlockingInGameModalOpen()) {
+        this.activeKeys.clear();
+        return;
+      }
+
       let deltaX = 0;
       let deltaY = 0;
 
@@ -613,6 +619,18 @@ export class InputHandler {
     }, 1);
 
     this.addDomListener(window, "keydown", ((e: KeyboardEvent) => {
+      if (isBlockingInGameModalOpen()) {
+        this.activeKeys.clear();
+        return;
+      }
+
+      if (
+        this.isInteractiveControlTarget(e.target) &&
+        (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter")
+      ) {
+        return;
+      }
+
       const isTextInput = this.isTextInputTarget(e.target);
       if (isTextInput && e.code !== "Escape") {
         return;
@@ -730,6 +748,19 @@ export class InputHandler {
       }
     }) as EventListener);
     this.addDomListener(window, "keyup", ((e: KeyboardEvent) => {
+      if (isBlockingInGameModalOpen()) {
+        this.activeKeys.clear();
+        return;
+      }
+
+      if (
+        this.isInteractiveControlTarget(e.target) &&
+        (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter")
+      ) {
+        this.activeKeys.delete(e.code);
+        return;
+      }
+
       const isTextInput = this.isTextInputTarget(e.target);
       if (isTextInput && !this.activeKeys.has(e.code)) {
         return;
@@ -778,6 +809,10 @@ export class InputHandler {
   }
 
   private onPointerDown(event: PointerEvent) {
+    if (isBlockingInGameModalOpen()) {
+      return;
+    }
+
     if (event.button === 1) {
       event.preventDefault();
       this.eventBus.emit(new AutoUpgradeEvent(event.clientX, event.clientY));
@@ -1223,6 +1258,16 @@ export class InputHandler {
       x: (pointerEvents[0].clientX + pointerEvents[1].clientX) / 2,
       y: (pointerEvents[0].clientY + pointerEvents[1].clientY) / 2,
     };
+  }
+
+  private isInteractiveControlTarget(target: EventTarget | null): boolean {
+    const element = target as HTMLElement | null;
+    if (!element || typeof element.closest !== "function") return false;
+    return (
+      element.closest(
+        'button, a[href], select, [role="button"], [role="menuitem"]',
+      ) !== null
+    );
   }
 
   private isTextInputTarget(target: EventTarget | null): boolean {

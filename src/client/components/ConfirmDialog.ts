@@ -1,5 +1,11 @@
 import { html, LitElement, render as litRender } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import {
+  focusFirstElement,
+  keepFocusInside,
+  restoreFocus,
+  trapFocusKeyDown,
+} from "../hud/layers/ModalFocusTrap";
 import { translateText } from "../Utils";
 
 /**
@@ -42,24 +48,57 @@ export class ConfirmDialog extends LitElement {
   @state() private text = "";
 
   private portal: HTMLDivElement | null = null;
+  private previouslyFocusedElement: HTMLElement | null = null;
 
   createRenderRoot() {
     return this;
   }
 
+  private getDialogPanel(): HTMLElement | null {
+    return this.portal?.querySelector<HTMLElement>('[role="dialog"]') ?? null;
+  }
+
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      this.handleCancel();
+      return;
+    }
+    trapFocusKeyDown(event, this.getDialogPanel());
+  };
+
+  private handleFocusIn = (event: FocusEvent) => {
+    keepFocusInside(event, this.getDialogPanel());
+  };
+
   connectedCallback() {
     super.connectedCallback();
+    this.previouslyFocusedElement =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     this.portal = document.createElement("div");
     document.body.appendChild(this.portal);
+    window.addEventListener("keydown", this.handleKeyDown, true);
+    document.addEventListener("focusin", this.handleFocusIn, true);
+    void this.updateComplete.then(() => {
+      focusFirstElement(this.getDialogPanel());
+    });
   }
 
   disconnectedCallback() {
+    window.removeEventListener("keydown", this.handleKeyDown, true);
+    document.removeEventListener("focusin", this.handleFocusIn, true);
     super.disconnectedCallback();
     if (this.portal) {
       litRender(html``, this.portal);
       this.portal.remove();
       this.portal = null;
     }
+    const toRestore = this.previouslyFocusedElement;
+    this.previouslyFocusedElement = null;
+    restoreFocus(toRestore);
   }
 
   render() {
@@ -80,20 +119,27 @@ export class ConfirmDialog extends LitElement {
 
     return html`
       <div
+        data-confirm-dialog-overlay="true"
         class="fixed inset-0 z-[10020] flex items-center justify-center bg-black/80"
         @click=${(e: Event) => {
           if (e.target === e.currentTarget) this.handleCancel();
         }}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label=${this.heading || this.message}
+          tabindex="-1"
           class="relative mx-4 w-full ${this.wide
             ? "max-w-md"
-            : "max-w-sm"} p-6 rounded-2xl border ${borderColor} ${cardBg} shadow-2xl"
+            : "max-w-sm"} p-6 rounded-2xl border ${borderColor} ${cardBg} shadow-2xl focus:outline-none"
         >
           ${this.showClose
             ? html`<button
+                type="button"
+                aria-label=${translateText("common.close")}
                 @click=${() => this.handleCancel()}
-                class="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-lg text-xl leading-none text-white/50 hover:bg-white/10 hover:text-white transition-all"
+                class="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-lg text-xl leading-none text-white/50 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 transition-all"
               >
                 ×
               </button>`
@@ -120,17 +166,19 @@ export class ConfirmDialog extends LitElement {
             : html`<div class="flex gap-3">
                 ${this.buttons === "confirmCancel"
                   ? html`<button
+                      type="button"
                       @click=${() => this.handleCancel()}
                       ?disabled=${this.disabled}
-                      class="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/5 text-white/60 border border-white/10 hover:bg-white/10 hover:text-white/80 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                      class="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/5 text-white/60 border border-white/10 hover:bg-white/10 hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 transition-all disabled:opacity-50 disabled:pointer-events-none"
                     >
                       ${translateText("common.cancel")}
                     </button>`
                   : ""}
                 <button
+                  type="button"
                   @click=${() => this.handleConfirm()}
                   ?disabled=${this.disabled}
-                  class="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl ${btnClass} transition-all disabled:opacity-50 disabled:pointer-events-none border-0"
+                  class="flex-1 px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl ${btnClass} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 transition-all disabled:opacity-50 disabled:pointer-events-none border-0"
                 >
                   ${this.confirmText || translateText("common.confirm")}
                 </button>

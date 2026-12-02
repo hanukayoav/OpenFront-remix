@@ -15,6 +15,12 @@ import {
 import { type GraphicsOverrides } from "../../render/gl";
 import renderDefaults from "../../render/gl/render-settings.json";
 import { translateText } from "../../Utils";
+import {
+  focusFirstElement,
+  keepFocusInside,
+  restoreFocus,
+  trapFocusKeyDown,
+} from "./ModalFocusTrap";
 
 const settingsIcon = assetUrl("images/SettingIconWhite.svg");
 
@@ -148,6 +154,7 @@ export class ShowGraphicsSettingsModalEvent {
     public readonly isVisible: boolean = true,
     public readonly shouldPause: boolean = false,
     public readonly isPaused: boolean = false,
+    public readonly returnFocusTo: HTMLElement | null = null,
   ) {}
 }
 
@@ -168,11 +175,16 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
   @query(".modal-overlay")
   private modalOverlay!: HTMLElement;
 
+  @query('[role="dialog"]')
+  private dialogPanel!: HTMLElement;
+
   @property({ type: Boolean })
   shouldPause = false;
 
   @property({ type: Boolean })
   wasPausedWhenOpened = false;
+
+  private previouslyFocusedElement: HTMLElement | null = null;
 
   @state()
   private advancedOpen = false;
@@ -193,11 +205,25 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
 
   init() {
     this.eventBus.on(ShowGraphicsSettingsModalEvent, (event) => {
+      if (event.isVisible && !this.isVisible) {
+        this.previouslyFocusedElement =
+          event.returnFocusTo ??
+          (document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null);
+      }
       this.isVisible = event.isVisible;
       this.shouldPause = event.shouldPause;
       this.wasPausedWhenOpened = event.isPaused;
       this.pauseGame(true);
       this.requestUpdate();
+      if (event.isVisible) {
+        void this.updateComplete.then(() => {
+          if (this.isVisible) {
+            focusFirstElement(this.dialogPanel);
+          }
+        });
+      }
     });
     migrateLegacyGraphicsSettings(this.userSettings);
   }
@@ -225,12 +251,14 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener("click", this.handleOutsideClick, true);
-    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keydown", this.handleKeyDown, true);
+    document.addEventListener("focusin", this.handleFocusIn, true);
   }
 
   disconnectedCallback() {
     window.removeEventListener("click", this.handleOutsideClick, true);
-    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keydown", this.handleKeyDown, true);
+    document.removeEventListener("focusin", this.handleFocusIn, true);
     super.disconnectedCallback();
   }
 
@@ -240,20 +268,36 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
       this.modalOverlay &&
       event.target === this.modalOverlay
     ) {
+      event.preventDefault();
+      event.stopPropagation();
       this.closeModal();
     }
   };
 
   private handleKeyDown = (event: KeyboardEvent) => {
-    if (this.isVisible && event.key === "Escape") {
+    if (!this.isVisible) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
       this.closeModal();
+      return;
     }
+    trapFocusKeyDown(event, this.dialogPanel);
+  };
+
+  private handleFocusIn = (event: FocusEvent) => {
+    if (!this.isVisible) return;
+    keepFocusInside(event, this.dialogPanel);
   };
 
   public closeModal() {
+    if (!this.isVisible) return;
     this.isVisible = false;
     this.requestUpdate();
     this.pauseGame(false);
+    const toRestore = this.previouslyFocusedElement;
+    this.previouslyFocusedElement = null;
+    restoreFocus(toRestore);
   }
 
   private currentNameScale(): number {
@@ -884,11 +928,16 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
 
     return html`
       <div
-        class="modal-overlay fixed inset-0 z-2000 flex items-center p-4 left-0 top-0 h-full w-fit"
+        data-blocking-modal="true"
+        class="modal-overlay fixed inset-0 z-2000 flex items-center justify-start p-4 left-0 top-0 h-full w-full bg-black/40"
         @contextmenu=${(e: Event) => e.preventDefault()}
       >
         <div
-          class="bg-slate-800 border border-slate-600 rounded-lg max-w-md h-full overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label=${translateText("graphics_setting.title")}
+          tabindex="-1"
+          class="bg-slate-800 border border-slate-600 rounded-lg max-w-md h-full overflow-y-auto focus:outline-none"
         >
           <div
             class="flex items-center justify-between p-4 border-b border-slate-600"
@@ -906,8 +955,10 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
               </h2>
             </div>
             <button
-              class="text-slate-400 hover:text-white text-2xl font-bold leading-none"
-              @click=${this.closeModal}
+              type="button"
+              aria-label=${translateText("common.close")}
+              class="text-slate-400 hover:text-white text-2xl font-bold leading-none rounded px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              @click=${() => this.closeModal()}
             >
               ×
             </button>

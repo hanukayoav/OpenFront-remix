@@ -24,23 +24,29 @@ export class Footer extends LitElement {
             class="flex items-center justify-center gap-4 lg:gap-6 pt-2 w-full relative"
           >
             <a
-              href="https://github.com/openfrontio/OpenFrontIO"
+              href="https://github.com/hanukayoav/OpenFront-remix"
               target="_blank"
               rel="noopener noreferrer"
-              class="opacity-60 hover:opacity-100 hover:scale-110 transition-all"
+              aria-label="FrontierX Source Code on GitHub"
+              title="FrontierX Source Code (GitHub)"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 hover:text-white opacity-80 hover:opacity-100 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded px-1 transition-all"
             >
               <img
                 src=${assetUrl("icons/github-mark-white.svg")}
                 data-i18n-alt="main.github"
+                aria-hidden="true"
                 class="h-6 w-6 lg:h-7 lg:w-7 object-contain pointer-events-none"
                 draggable="false"
               />
+              <span>FrontierX Source</span>
             </a>
             <a
               href="https://www.reddit.com/r/OpenFront/"
               target="_blank"
               rel="noopener noreferrer"
-              class="opacity-60 hover:opacity-100 hover:scale-110 transition-all"
+              aria-label="OpenFront on Reddit"
+              title="OpenFront on Reddit"
+              class="opacity-60 hover:opacity-100 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded transition-all"
             >
               <svg
                 class="h-6 w-6 lg:h-7 lg:w-7 object-contain pointer-events-none"
@@ -84,7 +90,7 @@ export class Footer extends LitElement {
             </a>
           </div>
           <div
-            class="text-xs mt-1 lg:mt-2 flex items-center justify-center gap-4 px-4"
+            class="text-xs mt-1 lg:mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4"
           >
             <a
               href="/terms-of-service.html"
@@ -93,6 +99,14 @@ export class Footer extends LitElement {
               class="hover:text-white transition-colors"
             ></a>
             <span data-i18n="main.copyright"></span>
+            <a
+              href="https://github.com/openfrontio/OpenFrontIO"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-white transition-colors underline underline-offset-2"
+            >
+              Based on OpenFront (Upstream)
+            </a>
             <a
               href="/privacy-policy.html"
               data-i18n="main.privacy_policy"

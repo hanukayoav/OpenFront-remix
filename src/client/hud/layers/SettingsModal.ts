@@ -16,6 +16,12 @@ import {
   SetSoundEffectsVolumeEvent,
 } from "../../sound/Sounds";
 import { ShowGraphicsSettingsModalEvent } from "./GraphicsSettingsModal";
+import {
+  focusFirstElement,
+  keepFocusInside,
+  restoreFocus,
+  trapFocusKeyDown,
+} from "./ModalFocusTrap";
 const cursorPriceIcon = assetUrl("images/CursorPriceIconWhite.svg");
 const emojiIcon = assetUrl("images/EmojiIconWhite.svg");
 const exitIcon = assetUrl("images/ExitIconWhite.svg");
@@ -49,18 +55,36 @@ export class SettingsModal extends LitElement implements Controller {
   @query(".modal-overlay")
   private modalOverlay!: HTMLElement;
 
+  @query('[role="dialog"]')
+  private dialogPanel!: HTMLElement;
+
   @property({ type: Boolean })
   shouldPause = false;
 
   @property({ type: Boolean })
   wasPausedWhenOpened = false;
 
+  private previouslyFocusedElement: HTMLElement | null = null;
+
   init() {
     this.eventBus.on(ShowSettingsModalEvent, (event) => {
+      if (event.isVisible && !this.isVisible) {
+        this.previouslyFocusedElement =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+      }
       this.isVisible = event.isVisible;
       this.shouldPause = event.shouldPause;
       this.wasPausedWhenOpened = event.isPaused;
       this.pauseGame(true);
+      if (event.isVisible) {
+        void this.updateComplete.then(() => {
+          if (this.isVisible) {
+            focusFirstElement(this.dialogPanel);
+          }
+        });
+      }
     });
   }
 
@@ -71,12 +95,14 @@ export class SettingsModal extends LitElement implements Controller {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener("click", this.handleOutsideClick, true);
-    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keydown", this.handleKeyDown, true);
+    document.addEventListener("focusin", this.handleFocusIn, true);
   }
 
   disconnectedCallback() {
     window.removeEventListener("click", this.handleOutsideClick, true);
-    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keydown", this.handleKeyDown, true);
+    document.removeEventListener("focusin", this.handleFocusIn, true);
     super.disconnectedCallback();
   }
 
@@ -86,25 +112,57 @@ export class SettingsModal extends LitElement implements Controller {
       this.modalOverlay &&
       event.target === this.modalOverlay
     ) {
+      event.preventDefault();
+      event.stopPropagation();
       this.closeModal();
     }
   };
 
   private handleKeyDown = (event: KeyboardEvent) => {
-    if (this.isVisible && event.key === "Escape") {
+    if (!this.isVisible) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
       this.closeModal();
+      return;
     }
+    trapFocusKeyDown(event, this.dialogPanel);
+  };
+
+  private handleFocusIn = (event: FocusEvent) => {
+    if (!this.isVisible) return;
+    keepFocusInside(event, this.dialogPanel);
   };
 
   public openModal() {
+    if (!this.isVisible) {
+      this.previouslyFocusedElement =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    }
     this.isVisible = true;
     this.requestUpdate();
+    void this.updateComplete.then(() => {
+      if (this.isVisible) {
+        focusFirstElement(this.dialogPanel);
+      }
+    });
   }
 
-  public closeModal({ keepPause = false }: { keepPause?: boolean } = {}) {
+  public closeModal({
+    keepPause = false,
+    restorePreviousFocus = true,
+  }: { keepPause?: boolean; restorePreviousFocus?: boolean } = {}) {
+    if (!this.isVisible) return;
     this.isVisible = false;
     this.requestUpdate();
     if (!keepPause) this.pauseGame(false);
+    if (restorePreviousFocus) {
+      const toRestore = this.previouslyFocusedElement;
+      this.previouslyFocusedElement = null;
+      restoreFocus(toRestore);
+    }
   }
 
   private pauseGame(pause: boolean) {
@@ -175,14 +233,17 @@ export class SettingsModal extends LitElement implements Controller {
   }
 
   private onGraphicsSettingsButtonClick() {
+    const returnFocusTo = this.previouslyFocusedElement;
+    this.previouslyFocusedElement = null;
+    this.closeModal({ keepPause: true, restorePreviousFocus: false });
     this.eventBus.emit(
       new ShowGraphicsSettingsModalEvent(
         true,
         this.shouldPause,
         this.wasPausedWhenOpened,
+        returnFocusTo,
       ),
     );
-    this.closeModal({ keepPause: true });
   }
 
   private onExitButtonClick() {
@@ -211,11 +272,16 @@ export class SettingsModal extends LitElement implements Controller {
 
     return html`
       <div
+        data-blocking-modal="true"
         class="modal-overlay fixed inset-0 bg-black/60 backdrop-blur-xs z-2000 flex items-center justify-center p-4"
         @contextmenu=${(e: Event) => e.preventDefault()}
       >
         <div
-          class="bg-slate-800 border border-slate-600 rounded-lg max-w-md w-full max-h-[80vh] overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label=${translateText("user_setting.tab_basic")}
+          tabindex="-1"
+          class="bg-slate-800 border border-slate-600 rounded-lg max-w-md w-full max-h-[80vh] overflow-y-auto focus:outline-none"
         >
           <div
             class="flex items-center justify-between p-4 border-b border-slate-600"
@@ -233,8 +299,10 @@ export class SettingsModal extends LitElement implements Controller {
               </h2>
             </div>
             <button
-              class="text-slate-400 hover:text-white text-2xl font-bold leading-none"
-              @click=${this.closeModal}
+              type="button"
+              aria-label=${translateText("common.close")}
+              class="text-slate-400 hover:text-white text-2xl font-bold leading-none rounded px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              @click=${() => this.closeModal()}
             >
               ×
             </button>
