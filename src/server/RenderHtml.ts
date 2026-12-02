@@ -15,6 +15,15 @@ export async function renderHtmlContent(htmlPath: string): Promise<string> {
   const htmlContent = await fs.readFile(htmlPath, "utf-8");
   const assetManifest = await getRuntimeAssetManifest();
   const cdnBase = ServerEnv.cdnBase();
+  const canonicalUrl = ServerEnv.canonicalUrl();
+  const rawGameplayScreenshotUrl = buildAssetUrl(
+    "images/GameplayScreenshot.png",
+    assetManifest,
+    cdnBase,
+  );
+  const gameplayScreenshotUrl = rawGameplayScreenshotUrl.startsWith("/")
+    ? new URL(rawGameplayScreenshotUrl, canonicalUrl).toString()
+    : rawGameplayScreenshotUrl;
   return ejs.render(htmlContent, {
     gitCommit: JSON.stringify(ServerEnv.gitCommit()),
     assetManifest: JSON.stringify(assetManifest),
@@ -24,6 +33,7 @@ export async function renderHtmlContent(htmlPath: string): Promise<string> {
     // build plugin inject-cdn-base-template rewrites Vite's emitted /assets/
     // refs to use this placeholder.
     cdnBaseRaw: cdnBase,
+    canonicalUrl,
     gameEnv: JSON.stringify(ServerEnv.gameEnvName()),
     numWorkers: JSON.stringify(ServerEnv.numWorkers()),
     turnstileSiteKey: JSON.stringify(ServerEnv.turnstileSiteKey()),
@@ -31,11 +41,7 @@ export async function renderHtmlContent(htmlPath: string): Promise<string> {
     instanceId: JSON.stringify(ServerEnv.instanceId()),
     manifestHref: buildAssetUrl("manifest.json", assetManifest, cdnBase),
     faviconHref: buildAssetUrl("images/Favicon.svg", assetManifest, cdnBase),
-    gameplayScreenshotUrl: buildAssetUrl(
-      "images/GameplayScreenshot.png",
-      assetManifest,
-      cdnBase,
-    ),
+    gameplayScreenshotUrl,
     backgroundImageUrl: buildAssetUrl(
       "images/background.webp",
       assetManifest,

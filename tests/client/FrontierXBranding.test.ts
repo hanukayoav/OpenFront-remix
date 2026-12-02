@@ -1,6 +1,11 @@
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
+import {
+  assertValidSvgXml,
+  BRANDING_SVG_ASSETS,
+  validateBrandingSvgAssets,
+} from "../../src/server/SvgValidation";
 
 describe("FrontierX v1.0.5 Branding Implementation", () => {
   const rootDir = process.cwd();
@@ -111,5 +116,35 @@ describe("FrontierX v1.0.5 Branding Implementation", () => {
     expect(modal).toContain("game_starting_modal.code_license");
     expect(modal).toContain("OpenFront and Contributors");
     expect(modal).toContain("game_starting_modal.credits");
+  });
+
+  it("validates all FrontierX branding SVGs as strict well-formed XML", () => {
+    validateBrandingSvgAssets([
+      path.join(rootDir, "resources"),
+      path.join(rootDir, "proprietary"),
+    ]);
+
+    const parser = new DOMParser();
+    for (const rel of BRANDING_SVG_ASSETS) {
+      for (const dir of ["resources", "proprietary"]) {
+        const fullPath = path.join(rootDir, dir, rel);
+        if (!fs.existsSync(fullPath)) continue;
+        const content = fs.readFileSync(fullPath, "utf-8");
+        const doc = parser.parseFromString(content, "image/svg+xml");
+        expect(
+          doc.querySelector("parsererror"),
+          `XML parse error in ${dir}/${rel}`,
+        ).toBeNull();
+        expect(doc.documentElement.tagName.toLowerCase()).toBe("svg");
+      }
+    }
+  });
+
+  it("rejects malformed SVG comments containing '--' so broken emblems fail the build", () => {
+    const brokenSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg"><!-- --- Branch 1 --- --></svg>';
+    expect(() =>
+      assertValidSvgXml(brokenSvg, "FrontierXEmblem.svg"),
+    ).toThrowError(/Invalid XML in SVG asset/);
   });
 });

@@ -9,6 +9,7 @@ import { createHtmlPlugin } from "vite-plugin-html";
 import {
   type AssetManifest,
   buildAssetUrl,
+  resolveCanonicalUrl,
   rewriteAssetsForCdn,
 } from "./src/core/AssetUrls";
 import { writeBuildMetadata } from "./src/server/BuildMetadata";
@@ -20,6 +21,7 @@ import {
   getResourcesDir,
   writePublicAssetManifest,
 } from "./src/server/PublicAssetManifest";
+import { validateBrandingSvgAssets } from "./src/server/SvgValidation";
 
 // Vite already handles these, but its good practice to define them explicitly
 const __filename = fileURLToPath(import.meta.url);
@@ -161,9 +163,11 @@ export default defineConfig(({ mode }) => {
     ? buildPublicAssetManifest(sourceDirs)
     : {};
   const cdnBase = env.CDN_BASE ?? "";
+  const canonicalUrl = resolveCanonicalUrl(env.DOMAIN, env.SUBDOMAIN);
   const htmlAssetData = {
     assetManifest: JSON.stringify(assetManifest),
     cdnBase: JSON.stringify(cdnBase),
+    canonicalUrl,
     gameEnv: JSON.stringify(env.GAME_ENV ?? "dev"),
     numWorkers: JSON.stringify(parseInt(env.NUM_WORKERS ?? "2", 10)),
     turnstileSiteKey: JSON.stringify(
@@ -224,6 +228,7 @@ export default defineConfig(({ mode }) => {
       // or proprietary/. Vite's bundle output (assets/...) doesn't, so it's
       // merged in after.
       createHashedPublicAssetFiles(sourceDirs, outDir, assetManifest);
+      validateBrandingSvgAssets(sourceDirs, outDir, assetManifest);
       // Track Vite's own bundle output (vendor chunks, JS, CSS, workers under
       // static/assets/) in the manifest so the deploy-time R2 upload covers
       // them alongside the hashed source assets. Skip non-assets/ emits like

@@ -1,5 +1,49 @@
 export type AssetManifest = Record<string, string>;
 
+export const DEFAULT_PUBLIC_HOMEPAGE_URL = "https://openfront-2.duckdns.org/";
+
+export function resolveCanonicalUrl(
+  rawDomain?: string,
+  rawSubdomain?: string,
+): string {
+  const domain = rawDomain?.trim() ?? "";
+  if (!domain) {
+    return DEFAULT_PUBLIC_HOMEPAGE_URL;
+  }
+
+  if (/^https?:\/\//i.test(domain)) {
+    try {
+      const parsed = new URL(domain);
+      const host = parsed.hostname.toLowerCase();
+      if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+        return DEFAULT_PUBLIC_HOMEPAGE_URL;
+      }
+      return `${parsed.origin}/`;
+    } catch {
+      return DEFAULT_PUBLIC_HOMEPAGE_URL;
+    }
+  }
+
+  const normalizedDomain = domain.replace(/^\/+|\/+$/g, "");
+  const hostnameOnly = normalizedDomain.split(":")[0].toLowerCase();
+  if (
+    !hostnameOnly ||
+    hostnameOnly === "localhost" ||
+    hostnameOnly === "127.0.0.1" ||
+    hostnameOnly === "::1"
+  ) {
+    return DEFAULT_PUBLIC_HOMEPAGE_URL;
+  }
+
+  const subdomain = rawSubdomain?.trim().replace(/^\.+|\.+$/g, "") ?? "";
+  const host =
+    subdomain &&
+    !normalizedDomain.toLowerCase().startsWith(`${subdomain.toLowerCase()}.`)
+      ? `${subdomain}.${normalizedDomain}`
+      : normalizedDomain;
+  return `https://${host}/`;
+}
+
 function safeDecodeAssetSegment(segment: string): string {
   try {
     return decodeURIComponent(segment);

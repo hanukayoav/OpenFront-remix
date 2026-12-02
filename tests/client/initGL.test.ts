@@ -1,4 +1,11 @@
-import { GLUnavailableError, initGL } from "../../src/client/render/gl/initGL";
+import {
+  ensureGLCompatible,
+  GLUnavailableError,
+  initGL,
+  MAP_RENDERER_GL_ATTRS,
+  probeGLSupport,
+  showGLGate,
+} from "../../src/client/render/gl/initGL";
 
 // WEBGL_debug_renderer_info.UNMASKED_RENDERER_WEBGL
 const UNMASKED_RENDERER_WEBGL = 0x9246;
@@ -168,5 +175,93 @@ describe("GLUnavailableError", () => {
     expect(err.name).toBe("GLUnavailableError");
     expect(err.glStatus).toBe("software");
     expect(err.renderer).toBe("SwiftShader");
+  });
+});
+
+describe("probeGLSupport and WebGLGate recovery", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.querySelectorAll("webgl-gate").forEach((el) => el.remove());
+  });
+
+  it("probes with MapRenderer's exact WebGL2 attributes and releases the throwaway context", () => {
+    const loseContext = vi.fn();
+    const accel = {
+      ...fakeContext("Apple M1"),
+      getExtension: (name: string) =>
+        name === "WEBGL_debug_renderer_info"
+          ? { UNMASKED_RENDERER_WEBGL }
+          : name === "WEBGL_lose_context"
+            ? { loseContext }
+            : null,
+    } as unknown as WebGL2RenderingContext;
+    const spy = stubGetContext({ accelerated: accel, probe: null });
+
+    const res = probeGLSupport();
+
+    expect(res).toEqual({ ok: true, status: "ok" });
+    expect(spy).toHaveBeenCalledWith("webgl2", {
+      ...MAP_RENDERER_GL_ATTRS,
+      failIfMajorPerformanceCaveat: true,
+    });
+    expect(loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks setup early and provides a Back to Menu button when WebGL2 is software or unsupported", async () => {
+    stubGetContext({ accelerated: null, probe: fakeContext("SwiftShader") });
+    const onBack = vi.fn();
+
+    const compatible = ensureGLCompatible({ onBack });
+    expect(compatible).toBe(false);
+
+    // Wait for dynamic import of WebGLGate and Lit render
+    await vi.waitFor(() => {
+      expect(document.querySelector("webgl-gate")).not.toBeNull();
+    });
+    const gate = document.querySelector("webgl-gate") as HTMLElement & {
+      updateComplete?: Promise<boolean>;
+    };
+    await gate.updateComplete;
+
+    expect(gate.textContent).toContain("Hardware acceleration is off");
+    const backBtn = gate.querySelector(
+      '[data-testid="webgl-gate-back"]',
+    ) as HTMLButtonElement | null;
+    expect(backBtn).not.toBeNull();
+    expect(backBtn?.textContent?.trim()).toBe("Back to Menu");
+
+    backBtn?.click();
+    expect(document.querySelector("webgl-gate")).toBeNull();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a dismissible Back to Menu button when showGLGate is called on unsupported WebGL2", async () => {
+    const onBack = vi.fn();
+    showGLGate("unsupported", { onBack });
+
+    await vi.waitFor(() => {
+      expect(document.querySelector("webgl-gate")).not.toBeNull();
+    });
+    const gate = document.querySelector("webgl-gate") as HTMLElement & {
+      updateComplete?: Promise<boolean>;
+    };
+    await gate.updateComplete;
+
+    expect(gate.textContent).toContain("WebGL2 not supported");
+    const backBtn = gate.querySelector(
+      '[data-testid="webgl-gate-back"]',
+    ) as HTMLButtonElement | null;
+    expect(backBtn).not.toBeNull();
+
+    backBtn?.click();
+    expect(document.querySelector("webgl-gate")).toBeNull();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows setup to proceed when WebGL2 is hardware-accelerated", () => {
+    stubGetContext({ accelerated: fakeContext("NVIDIA RTX"), probe: null });
+
+    expect(ensureGLCompatible()).toBe(true);
+    expect(document.querySelector("webgl-gate")).toBeNull();
   });
 });

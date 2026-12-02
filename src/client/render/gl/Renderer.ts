@@ -29,7 +29,7 @@ import type {
   UnitState,
 } from "../types";
 import { Camera } from "./Camera";
-import { GLUnavailableError, initGL } from "./initGL";
+import { GLUnavailableError, initGL, MAP_RENDERER_GL_ATTRS } from "./initGL";
 import { BarPass } from "./passes/BarPass";
 import { BorderComputePass } from "./passes/BorderComputePass";
 import { BorderStampPass } from "./passes/BorderStampPass";
@@ -241,11 +241,7 @@ export class GPURenderer {
     // ~1fps. A fingerprint-capped context ("limited" — MAX_TEXTURE_SIZE below
     // the palette width, #4357) proceeds anyway; glLimited lets the owner
     // warn the player that the map may render with black areas.
-    const res = initGL(canvas, {
-      alpha: false,
-      antialias: false,
-      powerPreference: "high-performance",
-    });
+    const res = initGL(canvas, MAP_RENDERER_GL_ATTRS);
     if (res.gl === null) {
       throw new GLUnavailableError(res.status, res.renderer);
     }

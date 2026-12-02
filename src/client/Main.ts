@@ -1033,6 +1033,19 @@ class Client {
 
     document.body.classList.remove("in-game");
 
+    const startingModal = document.querySelector(
+      "game-starting-modal",
+    ) as GameStartingModal | null;
+    if (startingModal && startingModal instanceof GameStartingModal) {
+      startingModal.hide();
+    }
+
+    if (event?.detail?.cause === "gl-unavailable") {
+      document.getElementById("settings-button")?.classList.remove("hidden");
+      this.gameModeSelector.start();
+      window.showPage?.("page-play");
+    }
+
     if (this.joinModal.isOpen()) {
       this.joinModal.close();
       if (event?.detail?.cause === "full-lobby") {
