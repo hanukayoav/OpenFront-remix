@@ -14,6 +14,7 @@ import {
   ShowSettingsModalEvent,
 } from "../../src/client/hud/layers/SettingsModal";
 import {
+  AlternateViewEvent,
   CycleTacticalOverlayEvent,
   InputHandler,
 } from "../../src/client/InputHandler";
@@ -691,6 +692,227 @@ describe("Solo playtest UX & accessibility regressions", () => {
       expect(isBlockingInGameModalOpen()).toBe(false);
       expect(pauseEvents).toEqual([]);
       expect(document.activeElement).toBe(trigger);
+    });
+  });
+
+  describe("6. Alternate map view hold-to-view interrupted by Settings", () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it("handles ordinary Space press/release, releases hold-to-view when Space is released behind Settings, keeps shortcuts blocked, and works on fresh press after closing Settings", async () => {
+      const eventBus = new EventBus();
+      const userSettings = new UserSettings();
+      const uiState = { ghostStructure: null } as UIState;
+      const canvas = document.createElement("canvas");
+      document.body.appendChild(canvas);
+
+      const game = createFakeGame({ gameType: GameType.Singleplayer });
+      const inputHandler = new InputHandler(game, uiState, canvas, eventBus);
+      inputHandler.initialize();
+
+      const sidebar = new GameRightSidebar();
+      sidebar.game = game;
+      sidebar.eventBus = eventBus;
+      document.body.appendChild(sidebar);
+      sidebar.init();
+      await sidebar.updateComplete;
+
+      const settingsModal = new SettingsModal();
+      settingsModal.eventBus = eventBus;
+      settingsModal.userSettings = userSettings;
+      document.body.appendChild(settingsModal);
+      settingsModal.init();
+
+      const altViewEvents: boolean[] = [];
+      eventBus.on(AlternateViewEvent, (e) => {
+        altViewEvents.push(e.alternateView);
+      });
+
+      let tacticalCycles = 0;
+      eventBus.on(CycleTacticalOverlayEvent, () => {
+        tacticalCycles++;
+      });
+
+      // 1. Ordinary press and release of default toggleView (Space)
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true]);
+
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true, false]);
+
+      // 2. Hold Space, click Settings, release Space while Settings is open
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true, false, true]);
+
+      const settingsBtn = sidebar.querySelector(
+        'button[aria-label="Settings"]',
+      ) as HTMLButtonElement;
+      expect(settingsBtn).not.toBeNull();
+      settingsBtn.focus();
+      settingsBtn.click();
+      await settingsModal.updateComplete;
+      expect(isBlockingInGameModalOpen()).toBe(true);
+
+      // Release Space while Settings is open
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true, false, true, false]);
+
+      // Gameplay shortcuts remain blocked behind Settings (both keydown and keyup)
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "o",
+          code: "KeyO",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: "1",
+          code: "Digit1",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(tacticalCycles).toBe(0);
+      expect(uiState.ghostStructure).toBeNull();
+      expect(altViewEvents).toEqual([true, false, true, false]);
+
+      // 3. Close Settings via Escape -> alternate view is not stuck
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await settingsModal.updateComplete;
+      expect(isBlockingInGameModalOpen()).toBe(false);
+      expect(altViewEvents).toEqual([true, false, true, false]);
+
+      // 4. Fresh Space press and release after closing Settings works normally
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true, false, true, false, true]);
+
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true, false, true, false, true, false]);
+
+      inputHandler.destroy();
+    });
+
+    it("does not emit spurious AlternateViewEvent(false) behind Settings when Space was not held", async () => {
+      const eventBus = new EventBus();
+      const userSettings = new UserSettings();
+      const canvas = document.createElement("canvas");
+      document.body.appendChild(canvas);
+
+      const inputHandler = new InputHandler(
+        createFakeGame({ gameType: GameType.Singleplayer }),
+        { ghostStructure: null } as UIState,
+        canvas,
+        eventBus,
+      );
+      inputHandler.initialize();
+
+      const settingsModal = new SettingsModal();
+      settingsModal.eventBus = eventBus;
+      settingsModal.userSettings = userSettings;
+      document.body.appendChild(settingsModal);
+      settingsModal.init();
+
+      const altViewEvents: boolean[] = [];
+      eventBus.on(AlternateViewEvent, (e) => {
+        altViewEvents.push(e.alternateView);
+      });
+
+      eventBus.emit(new ShowSettingsModalEvent(true, true, false));
+      await settingsModal.updateComplete;
+
+      // Toggle terrain directly inside Settings while Space was never held
+      const terrainBtn = Array.from(
+        settingsModal.querySelectorAll("button"),
+      ).find(
+        (b) =>
+          b.textContent?.includes("user_setting.toggle_terrain") ||
+          b.textContent?.includes("Toggle Terrain"),
+      )!;
+      expect(terrainBtn).toBeDefined();
+      terrainBtn.click();
+      await settingsModal.updateComplete;
+      expect(altViewEvents).toEqual([true]);
+
+      // Key events behind Settings must not overwrite the Settings toggle
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      window.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: " ",
+          code: "Space",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(altViewEvents).toEqual([true]);
+
+      inputHandler.destroy();
     });
   });
 });
