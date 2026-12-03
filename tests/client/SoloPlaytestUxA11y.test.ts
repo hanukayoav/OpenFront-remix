@@ -408,4 +408,289 @@ describe("Solo playtest UX & accessibility regressions", () => {
       expect(pauseEvents).toEqual([]);
     });
   });
+
+  describe("5. Nested graphics preset confirmation dialog", () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    async function openGraphicsSettingsWithSavedPresets(
+      opts: {
+        wasAlreadyPaused?: boolean;
+        extraPresetName?: string;
+      } = {},
+    ) {
+      const eventBus = new EventBus();
+      const userSettings = new UserSettings();
+      const pauseEvents: boolean[] = [];
+      eventBus.on(PauseGameIntentEvent, (e) => {
+        pauseEvents.push(e.paused);
+      });
+
+      // Give current graphics overrides a distinct custom value so saving
+      // creates a uniquely identifiable custom preset.
+      userSettings.setGraphicsOverrides({
+        mapOverlay: { territoryAlpha: 0.77 },
+      });
+      if (opts.extraPresetName) {
+        userSettings.setGraphicsPresets({
+          [opts.extraPresetName]: {
+            mapOverlay: { territoryAlpha: 0.55 },
+          },
+        });
+      }
+
+      const trigger = document.createElement("button");
+      trigger.textContent = "Settings";
+      document.body.appendChild(trigger);
+      trigger.focus();
+
+      const graphicsModal = new GraphicsSettingsModal();
+      graphicsModal.eventBus = eventBus;
+      graphicsModal.userSettings = userSettings;
+      document.body.appendChild(graphicsModal);
+      graphicsModal.init();
+
+      eventBus.emit(
+        new ShowGraphicsSettingsModalEvent(
+          true,
+          true,
+          opts.wasAlreadyPaused ?? false,
+          trigger,
+        ),
+      );
+      await graphicsModal.updateComplete;
+
+      // Expand Advanced -> save a custom preset via the UI controls
+      const buttons = Array.from(graphicsModal.querySelectorAll("button"));
+      const advancedBtn = buttons.find(
+        (b) =>
+          b.textContent?.includes("graphics_setting.advanced_label") ||
+          b.textContent?.includes("Advanced"),
+      )!;
+      expect(advancedBtn).toBeDefined();
+      advancedBtn.click();
+      await graphicsModal.updateComplete;
+
+      const nameInput = graphicsModal.querySelector(
+        'input[type="text"]',
+      ) as HTMLInputElement;
+      expect(nameInput).not.toBeNull();
+      nameInput.value = "Solo Custom";
+      nameInput.dispatchEvent(new Event("input", { bubbles: true }));
+      await graphicsModal.updateComplete;
+
+      const saveBtn = Array.from(graphicsModal.querySelectorAll("button")).find(
+        (b) =>
+          b.textContent?.includes("Save") ||
+          b.textContent?.includes("graphics_setting.save_preset_label"),
+      )!;
+      expect(saveBtn).toBeDefined();
+      saveBtn.click();
+      await graphicsModal.updateComplete;
+
+      const selector = graphicsModal.querySelector(
+        "graphics-preset-selector",
+      ) as HTMLElement & { updateComplete: Promise<boolean> };
+      expect(selector).not.toBeNull();
+      await selector.updateComplete;
+
+      // Select the newly saved custom preset
+      const select = selector.querySelector("select") as HTMLSelectElement;
+      expect(select).not.toBeNull();
+      select.value = "user:Solo Custom";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await selector.updateComplete;
+
+      const deleteBtn = selector.querySelector("button") as HTMLButtonElement;
+      expect(deleteBtn).not.toBeNull();
+      expect(deleteBtn.textContent?.trim()).toBe("✕");
+
+      return {
+        eventBus,
+        userSettings,
+        pauseEvents,
+        trigger,
+        graphicsModal,
+        selector,
+        select,
+        deleteBtn,
+      };
+    }
+
+    it("gives confirmation sole control of focus/Tab/Escape, cancels without closing Graphics Settings, and closes Graphics Settings on second Escape", async () => {
+      const { userSettings, pauseEvents, trigger, graphicsModal, deleteBtn } =
+        await openGraphicsSettingsWithSavedPresets({
+          wasAlreadyPaused: false,
+        });
+
+      // Running Solo was paused when Graphics Settings opened
+      expect(pauseEvents).toEqual([true]);
+
+      // Click delete control to open portalled confirmation
+      deleteBtn.focus();
+      deleteBtn.click();
+
+      const confirmHost = document.querySelector(
+        "confirm-dialog",
+      ) as ConfirmDialog;
+      expect(confirmHost).not.toBeNull();
+      await confirmHost.updateComplete;
+
+      const graphicsDialog = graphicsModal.querySelector(
+        '[role="dialog"]',
+      ) as HTMLElement;
+      const confirmDialog = document.querySelector(
+        '[data-confirm-dialog-overlay="true"] [role="dialog"]',
+      ) as HTMLElement;
+      expect(confirmDialog).not.toBeNull();
+      expect(graphicsDialog.contains(confirmDialog)).toBe(false);
+
+      // Confirmation has sole control of initial focus
+      const confirmButtons = Array.from(
+        confirmDialog.querySelectorAll<HTMLButtonElement>("button"),
+      );
+      expect(confirmButtons).toHaveLength(2);
+      const [cancelBtn, confirmBtn] = confirmButtons;
+      expect(document.activeElement).toBe(cancelBtn);
+
+      // Attempting to focus inside Graphics Settings is pulled back into confirmation
+      const closeGraphicsBtn = graphicsDialog.querySelector(
+        "button[aria-label]",
+      ) as HTMLElement;
+      closeGraphicsBtn.focus();
+      expect(confirmDialog.contains(document.activeElement)).toBe(true);
+
+      // Shift+Tab from first button wraps to last inside confirmation
+      cancelBtn.focus();
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Tab",
+          code: "Tab",
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(document.activeElement).toBe(confirmBtn);
+
+      // Tab from last button wraps to first inside confirmation
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Tab",
+          code: "Tab",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(document.activeElement).toBe(cancelBtn);
+
+      // First Escape cancels ONLY confirmation, preserves preset & Solo pause, returns focus to deleteBtn
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await vi.waitFor(() => {
+        expect(document.querySelector("confirm-dialog")).toBeNull();
+      });
+      await graphicsModal.updateComplete;
+
+      expect(
+        graphicsModal.querySelector('[data-blocking-modal="true"]'),
+      ).not.toBeNull();
+      expect(userSettings.graphicsPresets()).toHaveProperty("Solo Custom");
+      expect(pauseEvents).toEqual([true]);
+      expect(document.activeElement).toBe(deleteBtn);
+
+      // Second Escape closes Graphics Settings and resumes Solo
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await graphicsModal.updateComplete;
+
+      expect(isBlockingInGameModalOpen()).toBe(false);
+      expect(pauseEvents).toEqual([true, false]);
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it("deletes only the selected custom preset on confirm, returns focus to an available control, and preserves already-paused Solo on second Escape", async () => {
+      const {
+        userSettings,
+        pauseEvents,
+        trigger,
+        graphicsModal,
+        selector,
+        select,
+        deleteBtn,
+      } = await openGraphicsSettingsWithSavedPresets({
+        wasAlreadyPaused: true,
+        extraPresetName: "Keep Me",
+      });
+
+      // Solo was already paused before opening Graphics Settings
+      expect(pauseEvents).toEqual([]);
+
+      deleteBtn.focus();
+      deleteBtn.click();
+
+      const confirmHost = document.querySelector(
+        "confirm-dialog",
+      ) as ConfirmDialog;
+      expect(confirmHost).not.toBeNull();
+      await confirmHost.updateComplete;
+
+      const confirmDialog = document.querySelector(
+        '[data-confirm-dialog-overlay="true"] [role="dialog"]',
+      ) as HTMLElement;
+      const confirmButtons = Array.from(
+        confirmDialog.querySelectorAll<HTMLButtonElement>("button"),
+      );
+      const confirmBtn = confirmButtons[1];
+
+      // Confirm deletion
+      confirmBtn.click();
+      await vi.waitFor(() => {
+        expect(document.querySelector("confirm-dialog")).toBeNull();
+      });
+      await selector.updateComplete;
+      await graphicsModal.updateComplete;
+
+      // Only the selected preset is deleted; other custom preset remains
+      expect(userSettings.graphicsPresets()).not.toHaveProperty("Solo Custom");
+      expect(userSettings.graphicsPresets()).toHaveProperty("Keep Me");
+
+      // Graphics Settings remains open and focus lands on an available control inside it
+      const graphicsDialog = graphicsModal.querySelector(
+        '[role="dialog"]',
+      ) as HTMLElement;
+      expect(graphicsDialog).not.toBeNull();
+      expect(document.activeElement).toBe(select);
+      expect(graphicsDialog.contains(document.activeElement)).toBe(true);
+      expect((document.activeElement as HTMLElement).isConnected).toBe(true);
+
+      // Second Escape closes Graphics Settings without unpausing an already-paused Solo match
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await graphicsModal.updateComplete;
+
+      expect(isBlockingInGameModalOpen()).toBe(false);
+      expect(pauseEvents).toEqual([]);
+      expect(document.activeElement).toBe(trigger);
+    });
+  });
 });
