@@ -353,8 +353,7 @@ export class InputHandler {
       this.eventBus.emit(new TogglePerformanceOverlayEvent());
     });
     this.addKeybindAndEvent(this.keybinds.toggleView, () => {
-      this.alternateView = false;
-      this.eventBus.emit(new AlternateViewEvent(false));
+      this.releaseAlternateView();
     });
     const resetKey = this.keybinds.resetGfx ?? "KeyR";
     this.addKeybindAndEvent(
@@ -537,11 +536,7 @@ export class InputHandler {
     // Also release the hold-to-view state and any active pointer/drag state
     // so the alternate view and drags aren't left latched when focus returns.
     this.addDomListener(window, "blur", () => {
-      this.activeKeys.clear();
-      if (this.alternateView) {
-        this.alternateView = false;
-        this.eventBus.emit(new AlternateViewEvent(false));
-      }
+      this.clearBlockedModalInputState();
       this.pointerDown = false;
       this.pointers.clear();
       this.lastGestureScale = null;
@@ -562,7 +557,7 @@ export class InputHandler {
 
     this.moveInterval = setInterval(() => {
       if (isBlockingInGameModalOpen()) {
-        this.activeKeys.clear();
+        this.clearBlockedModalInputState();
         return;
       }
 
@@ -620,7 +615,7 @@ export class InputHandler {
 
     this.addDomListener(window, "keydown", ((e: KeyboardEvent) => {
       if (isBlockingInGameModalOpen()) {
-        this.activeKeys.clear();
+        this.clearBlockedModalInputState();
         return;
       }
 
@@ -749,7 +744,7 @@ export class InputHandler {
     }) as EventListener);
     this.addDomListener(window, "keyup", ((e: KeyboardEvent) => {
       if (isBlockingInGameModalOpen()) {
-        this.activeKeys.clear();
+        this.clearBlockedModalInputState();
         return;
       }
 
@@ -758,11 +753,23 @@ export class InputHandler {
         (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter")
       ) {
         this.activeKeys.delete(e.code);
+        if (
+          this.alternateView &&
+          e.code === this.parseKeybind(this.keybinds.toggleView).code
+        ) {
+          this.releaseAlternateView();
+        }
         return;
       }
 
       const isTextInput = this.isTextInputTarget(e.target);
       if (isTextInput && !this.activeKeys.has(e.code)) {
+        if (
+          this.alternateView &&
+          e.code === this.parseKeybind(this.keybinds.toggleView).code
+        ) {
+          this.releaseAlternateView();
+        }
         return;
       }
 
@@ -810,6 +817,7 @@ export class InputHandler {
 
   private onPointerDown(event: PointerEvent) {
     if (isBlockingInGameModalOpen()) {
+      this.clearBlockedModalInputState();
       return;
     }
 
@@ -1286,6 +1294,17 @@ export class InputHandler {
     return false;
   }
 
+  private releaseAlternateView(): void {
+    if (!this.alternateView) return;
+    this.alternateView = false;
+    this.eventBus.emit(new AlternateViewEvent(false));
+  }
+
+  private clearBlockedModalInputState(): void {
+    this.activeKeys.clear();
+    this.releaseAlternateView();
+  }
+
   destroy() {
     if (this.moveInterval !== null) {
       clearInterval(this.moveInterval);
@@ -1300,6 +1319,7 @@ export class InputHandler {
     }
     this.cleanupFns = [];
     this.activeKeys.clear();
+    this.alternateView = false;
     this.pointers.clear();
     this.lastGestureScale = null;
     this.keybindAndEvent = [];

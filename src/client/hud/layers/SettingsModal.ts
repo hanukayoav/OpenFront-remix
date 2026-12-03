@@ -17,7 +17,10 @@ import {
 } from "../../sound/Sounds";
 import { ShowGraphicsSettingsModalEvent } from "./GraphicsSettingsModal";
 import {
+  activateModal,
+  deactivateModal,
   focusFirstElement,
+  isTopmostModal,
   keepFocusInside,
   restoreFocus,
   trapFocusKeyDown,
@@ -64,6 +67,7 @@ export class SettingsModal extends LitElement implements Controller {
   @property({ type: Boolean })
   wasPausedWhenOpened = false;
 
+  private readonly modalToken = Symbol("settings-modal");
   private previouslyFocusedElement: HTMLElement | null = null;
 
   init() {
@@ -77,10 +81,15 @@ export class SettingsModal extends LitElement implements Controller {
       this.isVisible = event.isVisible;
       this.shouldPause = event.shouldPause;
       this.wasPausedWhenOpened = event.isPaused;
+      if (event.isVisible) {
+        activateModal(this.modalToken, () => this.dialogPanel);
+      } else {
+        deactivateModal(this.modalToken);
+      }
       this.pauseGame(true);
       if (event.isVisible) {
         void this.updateComplete.then(() => {
-          if (this.isVisible) {
+          if (this.isVisible && isTopmostModal(this.modalToken)) {
             focusFirstElement(this.dialogPanel);
           }
         });
@@ -103,12 +112,14 @@ export class SettingsModal extends LitElement implements Controller {
     window.removeEventListener("click", this.handleOutsideClick, true);
     window.removeEventListener("keydown", this.handleKeyDown, true);
     document.removeEventListener("focusin", this.handleFocusIn, true);
+    deactivateModal(this.modalToken);
     super.disconnectedCallback();
   }
 
   private handleOutsideClick = (event: MouseEvent) => {
     if (
       this.isVisible &&
+      isTopmostModal(this.modalToken) &&
       this.modalOverlay &&
       event.target === this.modalOverlay
     ) {
@@ -119,7 +130,7 @@ export class SettingsModal extends LitElement implements Controller {
   };
 
   private handleKeyDown = (event: KeyboardEvent) => {
-    if (!this.isVisible) return;
+    if (!this.isVisible || !isTopmostModal(this.modalToken)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -130,7 +141,7 @@ export class SettingsModal extends LitElement implements Controller {
   };
 
   private handleFocusIn = (event: FocusEvent) => {
-    if (!this.isVisible) return;
+    if (!this.isVisible || !isTopmostModal(this.modalToken)) return;
     keepFocusInside(event, this.dialogPanel);
   };
 
@@ -142,9 +153,10 @@ export class SettingsModal extends LitElement implements Controller {
           : null;
     }
     this.isVisible = true;
+    activateModal(this.modalToken, () => this.dialogPanel);
     this.requestUpdate();
     void this.updateComplete.then(() => {
-      if (this.isVisible) {
+      if (this.isVisible && isTopmostModal(this.modalToken)) {
         focusFirstElement(this.dialogPanel);
       }
     });
@@ -156,6 +168,7 @@ export class SettingsModal extends LitElement implements Controller {
   }: { keepPause?: boolean; restorePreviousFocus?: boolean } = {}) {
     if (!this.isVisible) return;
     this.isVisible = false;
+    deactivateModal(this.modalToken);
     this.requestUpdate();
     if (!keepPause) this.pauseGame(false);
     if (restorePreviousFocus) {

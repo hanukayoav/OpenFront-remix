@@ -11,6 +11,7 @@ import {
   migrateLegacyGraphicsSettings,
   stableStringify,
 } from "../GraphicsPresets";
+import { focusFirstElement } from "../hud/layers/ModalFocusTrap";
 import { showInGameConfirm } from "../InGameModal";
 import { type GraphicsOverrides } from "../render/gl";
 import { translateText } from "../Utils";
@@ -109,9 +110,29 @@ export class GraphicsPresetSelector extends LitElement {
     }
   }
 
-  private async onDelete() {
+  private focusAvailableControlAfterDelete() {
+    if (!this.isConnected) return;
+    const select = this.querySelector<HTMLSelectElement>(
+      "select:not([disabled])",
+    );
+    if (select) {
+      select.focus();
+      return;
+    }
+    const parentDialog = this.closest<HTMLElement>('[role="dialog"]');
+    if (parentDialog) {
+      focusFirstElement(parentDialog);
+    }
+  }
+
+  private async onDelete(event?: Event) {
     const value = this.selectedValue();
     if (!value.startsWith("user:")) return;
+    const deleteButton =
+      event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    if (deleteButton && document.activeElement !== deleteButton) {
+      deleteButton.focus();
+    }
     const name = value.slice("user:".length);
     const confirmed = await showInGameConfirm(
       translateText("graphics_setting.preset_delete_confirm", { name }),
@@ -119,7 +140,12 @@ export class GraphicsPresetSelector extends LitElement {
     if (!confirmed) return;
     const presets = { ...this.userSettings.graphicsPresets() };
     delete presets[name];
+    if (this.lastSelected === value) {
+      this.lastSelected = null;
+    }
     this.userSettings.setGraphicsPresets(presets);
+    await this.updateComplete;
+    this.focusAvailableControlAfterDelete();
   }
 
   render() {
@@ -158,6 +184,7 @@ export class GraphicsPresetSelector extends LitElement {
         ${selected.startsWith("user:")
           ? html`
               <button
+                type="button"
                 class="px-2 py-1 text-slate-400 hover:text-white"
                 @click=${this.onDelete}
               >

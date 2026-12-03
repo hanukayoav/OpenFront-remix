@@ -1,6 +1,7 @@
 import "./components/ConfirmDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { crazyGamesSDK } from "./CrazyGamesSDK";
+import { isBlockingInGameModalOpen } from "./hud/layers/ModalFocusTrap";
 import { translateText } from "./Utils";
 
 /**
@@ -23,7 +24,9 @@ function showDialog(props: Partial<ConfirmDialog>): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const done = (result: boolean) => {
       dialog.remove();
-      crazyGamesSDK.gameplayStart();
+      if (!isBlockingInGameModalOpen()) {
+        crazyGamesSDK.gameplayStart();
+      }
       resolve(result);
     };
     dialog.addEventListener("confirm", () => done(true));

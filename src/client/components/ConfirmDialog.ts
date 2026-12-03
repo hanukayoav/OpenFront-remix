@@ -1,7 +1,11 @@
 import { html, LitElement, render as litRender } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
+  activateModal,
+  deactivateModal,
   focusFirstElement,
+  focusTopmostModal,
+  isTopmostModal,
   keepFocusInside,
   restoreFocus,
   trapFocusKeyDown,
@@ -47,6 +51,7 @@ export class ConfirmDialog extends LitElement {
 
   @state() private text = "";
 
+  private readonly modalToken = Symbol("confirm-dialog");
   private portal: HTMLDivElement | null = null;
   private previouslyFocusedElement: HTMLElement | null = null;
 
@@ -59,6 +64,7 @@ export class ConfirmDialog extends LitElement {
   }
 
   private handleKeyDown = (event: KeyboardEvent) => {
+    if (!isTopmostModal(this.modalToken)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -69,6 +75,7 @@ export class ConfirmDialog extends LitElement {
   };
 
   private handleFocusIn = (event: FocusEvent) => {
+    if (!isTopmostModal(this.modalToken)) return;
     keepFocusInside(event, this.getDialogPanel());
   };
 
@@ -80,16 +87,20 @@ export class ConfirmDialog extends LitElement {
         : null;
     this.portal = document.createElement("div");
     document.body.appendChild(this.portal);
+    activateModal(this.modalToken, () => this.getDialogPanel());
     window.addEventListener("keydown", this.handleKeyDown, true);
     document.addEventListener("focusin", this.handleFocusIn, true);
     void this.updateComplete.then(() => {
-      focusFirstElement(this.getDialogPanel());
+      if (this.isConnected && isTopmostModal(this.modalToken)) {
+        focusFirstElement(this.getDialogPanel());
+      }
     });
   }
 
   disconnectedCallback() {
     window.removeEventListener("keydown", this.handleKeyDown, true);
     document.removeEventListener("focusin", this.handleFocusIn, true);
+    deactivateModal(this.modalToken);
     super.disconnectedCallback();
     if (this.portal) {
       litRender(html``, this.portal);
@@ -98,7 +109,9 @@ export class ConfirmDialog extends LitElement {
     }
     const toRestore = this.previouslyFocusedElement;
     this.previouslyFocusedElement = null;
-    restoreFocus(toRestore);
+    if (!restoreFocus(toRestore)) {
+      focusTopmostModal();
+    }
   }
 
   render() {

@@ -13,6 +13,46 @@ const BLOCKING_MODAL_SELECTORS = [
   'confirm-dialog, [data-confirm-dialog-overlay="true"]',
 ].join(", ");
 
+interface ActiveModalEntry {
+  token: symbol;
+  getContainer: () => HTMLElement | null;
+}
+
+const activeModalStack: ActiveModalEntry[] = [];
+
+export function activateModal(
+  token: symbol,
+  getContainer: () => HTMLElement | null,
+): void {
+  const existingIdx = activeModalStack.findIndex(
+    (entry) => entry.token === token,
+  );
+  if (existingIdx !== -1) {
+    activeModalStack.splice(existingIdx, 1);
+  }
+  activeModalStack.push({ token, getContainer });
+}
+
+export function deactivateModal(token: symbol): void {
+  const idx = activeModalStack.findIndex((entry) => entry.token === token);
+  if (idx !== -1) {
+    activeModalStack.splice(idx, 1);
+  }
+}
+
+export function isTopmostModal(token: symbol): boolean {
+  return (
+    activeModalStack.length > 0 &&
+    activeModalStack[activeModalStack.length - 1].token === token
+  );
+}
+
+export function focusTopmostModal(): void {
+  if (activeModalStack.length === 0) return;
+  const top = activeModalStack[activeModalStack.length - 1];
+  focusFirstElement(top.getContainer());
+}
+
 /**
  * Returns true when an in-game blocking modal (Basic Settings, Graphics
  * Settings, or ConfirmDialog) is currently open so gameplay input handlers
@@ -62,12 +102,22 @@ export function trapFocusKeyDown(
   const active = document.activeElement as HTMLElement | null;
 
   if (event.shiftKey) {
-    if (!active || active === first || !container.contains(active)) {
+    if (
+      !active ||
+      active === first ||
+      active === container ||
+      !container.contains(active)
+    ) {
       event.preventDefault();
       last.focus();
     }
   } else {
-    if (!active || active === last || !container.contains(active)) {
+    if (
+      !active ||
+      active === last ||
+      active === container ||
+      !container.contains(active)
+    ) {
       event.preventDefault();
       first.focus();
     }
@@ -84,9 +134,11 @@ export function keepFocusInside(
   focusFirstElement(container);
 }
 
-export function restoreFocus(element: HTMLElement | null): void {
-  if (!element || !element.isConnected) return;
+export function restoreFocus(element: HTMLElement | null): boolean {
+  if (!element || !element.isConnected) return false;
   if (typeof element.focus === "function") {
     element.focus();
+    return true;
   }
+  return false;
 }
