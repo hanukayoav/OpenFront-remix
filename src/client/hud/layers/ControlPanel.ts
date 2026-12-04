@@ -309,6 +309,9 @@ export class ControlPanel extends LitElement implements Controller {
     this._attackingTroops = 0;
     this._lastAttackTickByTarget.clear();
     this._nearbyPlayerIDs.clear();
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
     this.requestUpdate();
   }
 

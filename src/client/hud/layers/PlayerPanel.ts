@@ -198,6 +198,10 @@ export class PlayerPanel extends LitElement implements Controller {
 
   public destroy() {
     this.hide();
+    this.tile = null;
+    this.g = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
   }
 
   private handleClose(e: Event) {

@@ -272,6 +272,20 @@ export class GraphicsSettingsModal extends LitElement implements Controller {
     super.disconnectedCallback();
   }
 
+  public destroy(): void {
+    if (this.copyResetTimer !== undefined) {
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = undefined;
+    }
+    this.isVisible = false;
+    deactivateModal(this.modalToken);
+    this.previouslyFocusedElement = null;
+    this.onLayerVisibilityChange = null;
+    this.mapLayers = [];
+    this.eventBus = undefined as unknown as EventBus;
+    this.requestUpdate();
+  }
+
   private handleOutsideClick = (event: MouseEvent) => {
     if (
       this.isVisible &&

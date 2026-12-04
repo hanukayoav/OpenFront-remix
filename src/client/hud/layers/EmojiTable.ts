@@ -120,6 +120,9 @@ export class EmojiTable extends LitElement {
 
   destroy() {
     this.hideTable();
+    this.onEmojiClicked = () => {};
+    this.game = undefined as unknown as GameView;
+    this.transformHandler = undefined as unknown as TransformHandler;
   }
 
   showTable(oneEmojiClicked: (emoji: string) => void) {

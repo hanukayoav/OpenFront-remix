@@ -422,6 +422,13 @@ export class MapRenderer {
     this.onContextRestored = null;
     this.renderer?.dispose();
     this.renderer = null;
+    for (const bmp of this.storedLayerImages.values()) {
+      bmp.close?.();
+    }
+    this.storedLayerImages.clear();
+    this.storedLayers = [];
+    this.layerVisibility.clear();
+    this.layerDestroyedMasks.clear();
     this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
     this.canvas.removeEventListener(
       "webglcontextrestored",

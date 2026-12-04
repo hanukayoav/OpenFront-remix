@@ -142,6 +142,9 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
   public destroy() {
     this._isActive = false;
     this.hide();
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.transform = undefined as unknown as TransformHandler;
   }
 
   public maybeShow(x: number, y: number) {

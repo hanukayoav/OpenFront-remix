@@ -120,6 +120,8 @@ export class GameRightSidebar extends LitElement implements Controller {
     this.immunityBarVisible = false;
     this.isLobbyCreator = false;
     this.hasShownOneMinuteWarning = false;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
     this.requestUpdate();
   }
 

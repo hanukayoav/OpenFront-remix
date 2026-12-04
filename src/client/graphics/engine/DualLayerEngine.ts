@@ -1054,6 +1054,15 @@ export class DualLayerEngine {
     this.audioEngine.dispose();
     this.analytics.dispose();
     this.assetCache.clear();
+    this.units = [];
+    this.crates.clear();
+    this.avatars.clear();
+    this.staticTerrain = null;
+    this.onOrbitalSupplyDropAlert = undefined;
+    this.staticCanvas.width = 0;
+    this.staticCanvas.height = 0;
+    this.dynamicCanvas.width = 0;
+    this.dynamicCanvas.height = 0;
     this.staticCanvas.remove();
     this.dynamicCanvas.remove();
   }

@@ -106,10 +106,29 @@ export class MultiTabModal extends LitElement implements Controller {
     this.requestUpdate();
   }
 
+  public destroy(): void {
+    this.isVisible = false;
+    if (this.intervalId) {
+      window.clearInterval(this.intervalId);
+      this.intervalId = undefined;
+    }
+    if (this.detector) {
+      this.detector.stopMonitoring();
+      this.detector = undefined as unknown as MultiTabDetector;
+    }
+    this.game = undefined as unknown as GameView;
+    this.requestUpdate();
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
     if (this.intervalId) {
       window.clearInterval(this.intervalId);
+      this.intervalId = undefined;
+    }
+    if (this.detector) {
+      this.detector.stopMonitoring();
+      this.detector = undefined as unknown as MultiTabDetector;
     }
   }
 

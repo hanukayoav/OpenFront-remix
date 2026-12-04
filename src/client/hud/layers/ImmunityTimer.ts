@@ -39,6 +39,8 @@ export class ImmunityTimer extends LitElement implements Controller {
     this.isActive = false;
     this._barVisible = false;
     this.progressRatio = 0;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
     this.requestUpdate();
   }
 

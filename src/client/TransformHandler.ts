@@ -402,4 +402,9 @@ export class TransformHandler {
 
     this.override(oHor, oVer, tScale);
   }
+
+  destroy() {
+    this.clearTarget();
+    this.lastGoToCallTime = null;
+  }
 }

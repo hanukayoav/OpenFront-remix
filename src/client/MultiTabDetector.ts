@@ -5,13 +5,17 @@ export class MultiTabDetector {
   private readonly staleThresholdMs = 3_000;
 
   private heartbeatTimer: number | null = null;
+  private punishmentTimeout: number | null = null;
   private isPunished = false;
   private punishmentCount = 0;
   private startPenaltyCallback: (duration: number) => void = () => {};
+  private readonly boundOnStorageEvent = (e: StorageEvent) =>
+    this.onStorageEvent(e);
+  private readonly boundOnBeforeUnload = () => this.onBeforeUnload();
 
   constructor() {
-    window.addEventListener("storage", this.onStorageEvent.bind(this));
-    window.addEventListener("beforeunload", this.onBeforeUnload.bind(this));
+    window.addEventListener("storage", this.boundOnStorageEvent);
+    window.addEventListener("beforeunload", this.boundOnBeforeUnload);
   }
 
   public startMonitoring(startPenalty: (duration: number) => void): void {
@@ -28,13 +32,17 @@ export class MultiTabDetector {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
+    if (this.punishmentTimeout !== null) {
+      clearTimeout(this.punishmentTimeout);
+      this.punishmentTimeout = null;
+    }
 
     const lock = this.readLock();
     if (lock?.owner === this.tabId) {
       localStorage.removeItem(this.lockKey);
     }
-    window.removeEventListener("storage", this.onStorageEvent.bind(this));
-    window.removeEventListener("beforeunload", this.onBeforeUnload.bind(this));
+    window.removeEventListener("storage", this.boundOnStorageEvent);
+    window.removeEventListener("beforeunload", this.boundOnBeforeUnload);
   }
 
   private heartbeat(): void {
@@ -83,7 +91,11 @@ export class MultiTabDetector {
     this.punishmentCount++;
     const delay = 10_000;
     this.startPenaltyCallback(delay);
-    setTimeout(() => {
+    if (this.punishmentTimeout !== null) {
+      clearTimeout(this.punishmentTimeout);
+    }
+    this.punishmentTimeout = window.setTimeout(() => {
+      this.punishmentTimeout = null;
       this.isPunished = false;
     }, delay);
   }

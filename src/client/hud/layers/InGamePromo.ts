@@ -13,6 +13,9 @@ export class InGamePromo extends LitElement implements Controller {
 
   init() {}
   tick() {}
+  destroy() {
+    this.game = undefined as unknown as GameView;
+  }
   public hideAd(): void {}
 
   render() {

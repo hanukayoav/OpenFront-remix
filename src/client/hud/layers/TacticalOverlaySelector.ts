@@ -42,6 +42,8 @@ export class TacticalOverlaySelector extends LitElement implements Controller {
     this.isVisible = false;
     this.isOpen = false;
     this.currentMode = TacticalOverlayMode.Off;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
     this.requestUpdate();
   }
 

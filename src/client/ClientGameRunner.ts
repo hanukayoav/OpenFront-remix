@@ -708,12 +708,15 @@ async function createClientGame(
     // Loaded on demand so lil-gui and the debug GUI stay out of the main bundle.
     let debugGui: { open(): void; destroy(): void } | null = null;
     let debugGuiLoading = false;
+    let rendererDisposed = false;
     eventBus.on(ToggleRenderDebugGuiEvent, () => {
+      if (rendererDisposed) return;
       if (debugGui === null) {
         if (debugGuiLoading) return;
         debugGuiLoading = true;
         import("./render/gl/debug/index")
           .then(({ createDebugGui }) => {
+            if (rendererDisposed) return;
             debugGui = createDebugGui(
               view.getSettings(),
               resolveRenderSettings,
@@ -776,11 +779,15 @@ async function createClientGame(
     // a game (e.g. joining another without a page reload) leaks the WebGL
     // context, canvas and input overlay — a few games and mobile browsers hit
     // their WebGL context limit. Idempotent: stop() may be called more than once.
-    let rendererDisposed = false;
     const disposeRenderer = (): void => {
       if (rendererDisposed) return;
       rendererDisposed = true;
+      if (debugGui !== null) {
+        debugGui.destroy();
+        debugGui = null;
+      }
       stopFrameLoop();
+      cachedWebGLFrameCallback.current = null;
       view.dispose();
       glCanvas.remove();
       inputOverlay.remove();
@@ -788,6 +795,14 @@ async function createClientGame(
       dualLayerContainer.remove();
       delete (window as unknown as { dualLayerEngine?: DualLayerEngine })
         .dualLayerEngine;
+      const win = window as unknown as {
+        __webglView?: unknown;
+        __frontierxRenderStats?: RenderStats;
+      };
+      if (win.__webglView === view) {
+        delete win.__webglView;
+      }
+      delete win.__frontierxRenderStats;
     };
 
     console.log(

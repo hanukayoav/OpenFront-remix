@@ -78,6 +78,8 @@ export class ChatDisplay extends LitElement implements Controller {
     this.chatEvents = [];
     this.newEvents = 0;
     this._hidden = false;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
     this.requestUpdate();
   }
 

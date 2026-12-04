@@ -310,6 +310,16 @@ export class ChatModal extends LitElement {
     this.requestUpdate();
   }
 
+  public destroy() {
+    this.close();
+    this.players = [];
+    this.selectedPlayer = null;
+    this.recipient = undefined as unknown as PlayerView;
+    this.sender = undefined as unknown as PlayerView;
+    this.g = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+  }
+
   public setRecipient(value: PlayerView) {
     this.recipient = value;
   }

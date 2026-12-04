@@ -54,6 +54,7 @@ type RequiredRadialMenuConfig = Required<RadialMenuConfig>;
 export class RadialMenu implements Controller {
   private menuElement: d3.Selection<HTMLDivElement, unknown, null, undefined>;
   private tooltipElement: HTMLDivElement | null = null;
+  private tooltipStyleElement: HTMLStyleElement | null = null;
   private isVisible: boolean = false;
 
   private currentLevel: number = 0; // Current menu level (0 = main menu, 1 = submenu, etc.)
@@ -250,6 +251,7 @@ export class RadialMenu implements Controller {
       ${this.config.tooltipStyle}
     `;
     document.head.appendChild(style);
+    this.tooltipStyleElement = style;
   }
 
   private getInnerRadiusForLevel(level: number): number {
@@ -1399,4 +1401,37 @@ export class RadialMenu implements Controller {
   private handleResize = () => {
     if (this.isVisible) this.clampAndSetMenuPositionForLevel(this.currentLevel);
   };
+
+  public destroy(): void {
+    if (this.submenuHoverTimeout !== null) {
+      window.clearTimeout(this.submenuHoverTimeout);
+      this.submenuHoverTimeout = null;
+    }
+    if (this.backButtonHoverTimeout !== null) {
+      window.clearTimeout(this.backButtonHoverTimeout);
+      this.backButtonHoverTimeout = null;
+    }
+    window.removeEventListener("resize", this.handleResize);
+    if (this.isVisible && this.menuElement) {
+      this.hideRadialMenu();
+    }
+    this.isVisible = false;
+    this.isTransitioning = false;
+    this.selectedItemId = null;
+    this.params = null;
+    this.menuStack = [];
+    this.currentMenuItems = [];
+    this.menuGroups.clear();
+    this.menuPaths.clear();
+    this.menuIcons.clear();
+    this.menuElement?.remove();
+    if (this.tooltipElement) {
+      this.tooltipElement.remove();
+      this.tooltipElement = null;
+    }
+    if (this.tooltipStyleElement) {
+      this.tooltipStyleElement.remove();
+      this.tooltipStyleElement = null;
+    }
+  }
 }
