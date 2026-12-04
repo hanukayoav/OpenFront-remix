@@ -180,9 +180,11 @@ export class GPURenderer {
   private skinLayerTex: WebGLTexture;
   /** CPU-side mirror of skinLayerTex (0 = no skin, otherwise layer + 1). */
   private skinLayerCpu: Uint8Array;
+  private skinLayerDirty = false;
   /** Per-player anchor (x,y) for skin sampling. (0,0) = world-origin anchor. */
   private skinAnchorTex: WebGLTexture;
   private skinAnchorCpu: Uint16Array;
+  private skinAnchorDirty = false;
   private canvas: HTMLCanvasElement;
   private settings: RenderSettings;
   private sceneTarget: RenderTarget;
@@ -201,6 +203,11 @@ export class GPURenderer {
   // Local player relationship data (for SAM radius coloring)
   private localPlayerID = 0;
   private playerTeams = new Map<number, string>(); // smallID → team
+  private cachedFriendlyLocalID = -1;
+  private cachedFriendlyTeamCount = -1;
+  private cachedFriendlyAlliesRef: readonly number[] | undefined = undefined;
+  private cachedFriendlyAlliesLen = -1;
+  private cachedFriendlySet = new Set<number>();
 
   // Alt-view: affiliation recoloring (space hold)
   private altView = false;
@@ -720,8 +727,16 @@ export class GPURenderer {
     trailState: Uint16Array,
     dirtyRowMin: number,
     dirtyRowMax: number,
+    dirtyTiles?: readonly number[],
+    activeTileCount?: number,
   ): void {
-    this.trailPass.applyLiveDelta(trailState, dirtyRowMin, dirtyRowMax);
+    this.trailPass.applyLiveDelta(
+      trailState,
+      dirtyRowMin,
+      dirtyRowMax,
+      dirtyTiles,
+      activeTileCount,
+    );
   }
 
   /** Adopt this tick's spiral nukeTrail ribbons (live refs from SpiralTrails). */
@@ -823,11 +838,19 @@ export class GPURenderer {
   /**
    * Anchor a player's skin sampling at world coords (x, y). The center of the
    * skin image lines up with this tile. Default (0,0) anchors at world origin.
+   * Coalesced into a single GPU upload per render frame in uploadTextures().
    */
   setPlayerSpawn(smallID: number, x: number, y: number): void {
     const off = smallID * 2;
+    if (this.skinAnchorCpu[off] === x && this.skinAnchorCpu[off + 1] === y) {
+      return;
+    }
     this.skinAnchorCpu[off] = x;
     this.skinAnchorCpu[off + 1] = y;
+    this.skinAnchorDirty = true;
+  }
+
+  private uploadSkinAnchorTex(): void {
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.skinAnchorTex);
     gl.texSubImage2D(
@@ -862,12 +885,15 @@ export class GPURenderer {
    * Map a player to a pre-registered skin layer. URLs not registered via
    * `initSkinAtlas` are silently dropped. If the image is still decoding the
    * layer renders transparent (zero-init) until decode completes.
+   * Coalesced into a single GPU upload per render frame in uploadTextures().
    */
   setPlayerSkin(smallID: number, url: string): void {
     const layer = this.skinAtlas.getLayer(url);
     if (layer < 0) return;
-    this.skinLayerCpu[smallID] = layer + 1;
-    this.uploadSkinLayerTex();
+    const encoded = layer + 1;
+    if (this.skinLayerCpu[smallID] === encoded) return;
+    this.skinLayerCpu[smallID] = encoded;
+    this.skinLayerDirty = true;
   }
 
   private uploadSkinLayerTex(): void {
@@ -912,16 +938,34 @@ export class GPURenderer {
     // Extract local player's allies + teammates for SAM radius coloring
     if (this.localPlayerID > 0) {
       const localPS = players.get(this.localPlayerID);
-      const friendly = new Set(localPS?.allies ?? []);
-      const myTeam = this.playerTeams.get(this.localPlayerID);
-      if (myTeam !== undefined) {
-        for (const [sid, team] of this.playerTeams) {
-          if (team === myTeam && sid !== this.localPlayerID) friendly.add(sid);
+      const allies = localPS?.allies;
+      const alliesLen = allies?.length ?? 0;
+      if (
+        this.localPlayerID !== this.cachedFriendlyLocalID ||
+        this.playerTeams.size !== this.cachedFriendlyTeamCount ||
+        allies !== this.cachedFriendlyAlliesRef ||
+        alliesLen !== this.cachedFriendlyAlliesLen
+      ) {
+        this.cachedFriendlyLocalID = this.localPlayerID;
+        this.cachedFriendlyTeamCount = this.playerTeams.size;
+        this.cachedFriendlyAlliesRef = allies;
+        this.cachedFriendlyAlliesLen = alliesLen;
+        const friendly = this.cachedFriendlySet;
+        friendly.clear();
+        if (allies) {
+          for (let i = 0; i < allies.length; i++) friendly.add(allies[i]);
         }
+        const myTeam = this.playerTeams.get(this.localPlayerID);
+        if (myTeam !== undefined) {
+          for (const [sid, team] of this.playerTeams) {
+            if (team === myTeam && sid !== this.localPlayerID)
+              friendly.add(sid);
+          }
+        }
+        this.samRadiusPass.setAllies(friendly);
+        this.unitPass.setAllies(friendly);
+        this.tacticalOverlayPass.setAllies(friendly);
       }
-      this.samRadiusPass.setAllies(friendly);
-      this.unitPass.setAllies(friendly);
-      this.tacticalOverlayPass.setAllies(friendly);
     }
   }
 
@@ -930,8 +974,8 @@ export class GPURenderer {
     this.namePass.refreshNames(displayNames);
   }
 
-  updateRelations(data: Uint8Array, size: number): void {
-    this.borderPass.updateRelations(data, size);
+  updateRelations(data: Uint8Array, size: number, activeRows?: number): void {
+    this.borderPass.updateRelations(data, size, activeRows);
     this.affiliationPalette.updateRelations(data, size);
   }
 
@@ -1269,6 +1313,14 @@ export class GPURenderer {
 
   private uploadTextures(): void {
     if (this.altView) this.affiliationPalette.flush();
+    if (this.skinLayerDirty) {
+      this.skinLayerDirty = false;
+      this.uploadSkinLayerTex();
+    }
+    if (this.skinAnchorDirty) {
+      this.skinAnchorDirty = false;
+      this.uploadSkinAnchorTex();
+    }
     if (this.inSpawnPhase) {
       this.territoryPass.flushAllDripBuckets();
     } else {
@@ -1370,7 +1422,8 @@ export class GPURenderer {
     if (pe.borderStamp) this.borderStampPass.draw(cam);
     if (pe.railroad) this.railroadPass.draw(cam, zoom);
     if (pe.unit) this.unitPass.drawGround(cam);
-    if (pe.falloutBloom) this.bloomPass.draw(cam, this.frameTick);
+    if (pe.falloutBloom && this.territoryPass.hasFallout())
+      this.bloomPass.draw(cam, this.frameTick);
     this.samRadiusPass.draw(cam);
     this.rangeCirclePass.draw(cam);
     this.nukeTrajectoryPass.draw(cam);

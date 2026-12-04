@@ -73,9 +73,17 @@ export abstract class StatsTable extends LitElement {
 
   private rowHeightPx = FALLBACK_ROW_HEIGHT_PX;
   private viewportHeightPx = FALLBACK_VIEWPORT_HEIGHT_PX;
+  private observedScroller: HTMLElement | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private hasMeasuredRowHeight = false;
 
   createRenderRoot() {
     return this;
+  }
+
+  disconnectedCallback() {
+    this.disconnectResizeObserver();
+    super.disconnectedCallback();
   }
 
   willUpdate(changed: Map<string, unknown>) {
@@ -88,21 +96,62 @@ export abstract class StatsTable extends LitElement {
   }
 
   updated() {
+    if (!this.visible) {
+      this.disconnectResizeObserver();
+      return;
+    }
     const scroller = this.querySelector(".stats-table-scroll");
-    if (!(scroller instanceof HTMLElement)) return;
+    if (!(scroller instanceof HTMLElement)) {
+      this.disconnectResizeObserver();
+      return;
+    }
+    if (scroller !== this.observedScroller) {
+      this.disconnectResizeObserver();
+      this.observedScroller = scroller;
+      this.hasMeasuredRowHeight = false;
+      this.measureScroller(scroller);
+      if (typeof ResizeObserver !== "undefined") {
+        this.resizeObserver = new ResizeObserver(() => {
+          if (this.observedScroller) {
+            this.hasMeasuredRowHeight = false;
+            this.measureScroller(this.observedScroller);
+          }
+        });
+        this.resizeObserver.observe(scroller);
+      }
+      return;
+    }
+    if (!this.hasMeasuredRowHeight && this.rows.length > 0) {
+      this.measureScroller(scroller);
+    }
+  }
+
+  private measureScroller(scroller: HTMLElement): void {
     const row = scroller.querySelector(".stats-table-row");
     const rowHeight = row instanceof HTMLElement ? row.offsetHeight : 0;
     const viewportHeight = scroller.clientHeight;
     let changed = false;
-    if (rowHeight > 0 && rowHeight !== this.rowHeightPx) {
-      this.rowHeightPx = rowHeight;
-      changed = true;
+    if (rowHeight > 0) {
+      this.hasMeasuredRowHeight = true;
+      if (rowHeight !== this.rowHeightPx) {
+        this.rowHeightPx = rowHeight;
+        changed = true;
+      }
     }
     if (viewportHeight > 0 && viewportHeight !== this.viewportHeightPx) {
       this.viewportHeightPx = viewportHeight;
       changed = true;
     }
     if (changed) this.requestUpdate();
+  }
+
+  private disconnectResizeObserver(): void {
+    if (this.resizeObserver !== null) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    this.observedScroller = null;
+    this.hasMeasuredRowHeight = false;
   }
 
   private onScroll(event: Event) {

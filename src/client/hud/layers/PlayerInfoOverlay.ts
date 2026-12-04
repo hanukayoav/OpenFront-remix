@@ -176,6 +176,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
   }
 
   tick() {
+    if (!this._isInfoVisible) return;
     this.requestUpdate();
   }
 

@@ -96,6 +96,8 @@ export class PointLightPass {
   private lightBuf: WebGLBuffer;
   private lightData: Float32Array;
   private lightCount = 0;
+  private lightsDirty = false;
+  private lastUnitsRef: Map<number, UnitState> | null = null;
 
   // Type config
   private typeToIdx = new Map<string, number>();
@@ -186,11 +188,26 @@ export class PointLightPass {
     gl.bindVertexArray(null);
   }
 
-  /** Pack all light-emitting entities into the instance buffer and upload. Called every tick. */
+  /** Mark lights dirty for the next draw(). Skips CPU packing and GPU upload when lighting is off. */
   updateLights(units: Map<number, UnitState>): void {
+    this.lastUnitsRef = units;
+    this.lastUnitsUpdateMs = performance.now();
+    this.lightsDirty = true;
+  }
+
+  /** Pack all light-emitting entities from lastUnitsRef and upload to GPU once per frame. */
+  private flushLights(): void {
+    if (!this.lightsDirty) return;
+    this.lightsDirty = false;
+    const units = this.lastUnitsRef;
+    if (units === null) {
+      this.lightCount = 0;
+      this.smoothSegs.length = 0;
+      return;
+    }
+
     let count = 0;
     this.smoothSegs.length = 0;
-    this.lastUnitsUpdateMs = performance.now();
 
     for (const unit of units.values()) {
       if (!unit.isActive || unit.waitTicks > 0) continue;
@@ -220,6 +237,10 @@ export class PointLightPass {
 
     this.lightCount = count;
     if (count > 0) {
+      // Apply initial smoothing into CPU floats before the single bufferSubData.
+      if (this.smoothSegs.length > 0) {
+        this.writeSmoothedCoords();
+      }
       const gl = this.gl;
       gl.bindBuffer(gl.ARRAY_BUFFER, this.lightBuf);
       gl.bufferSubData(
@@ -232,23 +253,32 @@ export class PointLightPass {
     }
   }
 
+  private writeSmoothedCoords(): void {
+    const segs = this.smoothSegs;
+    const alpha = Math.min(
+      1,
+      (performance.now() - this.lastUnitsUpdateMs) / this.tickIntervalMs,
+    );
+    const data = this.lightData;
+    for (let i = 0; i < segs.length; i += SMOOTH_SEG_STRIDE) {
+      const off = segs[i] * FLOATS_PER_LIGHT;
+      data[off + 0] = segs[i + 1] + (segs[i + 3] - segs[i + 1]) * alpha;
+      data[off + 1] = segs[i + 2] + (segs[i + 4] - segs[i + 2]) * alpha;
+    }
+  }
+
   /** Lerp smoothed-nuke light positions lastPos→pos by wall-clock progress
    *  through the current tick and re-upload only the affected instances. */
   private applySmoothing(): void {
     const segs = this.smoothSegs;
     if (segs.length === 0) return;
-    const alpha = Math.min(
-      1,
-      (performance.now() - this.lastUnitsUpdateMs) / this.tickIntervalMs,
-    );
+    this.writeSmoothedCoords();
     const data = this.lightData;
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lightBuf);
     for (let i = 0; i < segs.length; i += SMOOTH_SEG_STRIDE) {
       const idx = segs[i];
       const off = idx * FLOATS_PER_LIGHT;
-      data[off + 0] = segs[i + 1] + (segs[i + 3] - segs[i + 1]) * alpha;
-      data[off + 1] = segs[i + 2] + (segs[i + 4] - segs[i + 2]) * alpha;
       gl.bufferSubData(gl.ARRAY_BUFFER, idx * BYTES_PER_LIGHT, data, off, 2);
     }
   }
@@ -258,9 +288,15 @@ export class PointLightPass {
    * Caller must set up additive blending and viewport.
    */
   draw(cameraMatrix: Float32Array): void {
+    const wasDirty = this.lightsDirty;
+    if (wasDirty) {
+      this.flushLights();
+    }
     if (this.lightCount === 0) return;
 
-    this.applySmoothing();
+    if (!wasDirty) {
+      this.applySmoothing();
+    }
 
     const gl = this.gl;
     const dn = this.settings.lighting;

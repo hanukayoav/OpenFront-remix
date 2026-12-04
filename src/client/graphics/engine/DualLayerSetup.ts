@@ -440,7 +440,7 @@ export function setupDualLayerEngine(
         (updates[GameUpdateType.ConquestEvent]?.length ?? 0) > 0 ||
         (updates[GameUpdateType.Tile]?.length ?? 0) > 0;
 
-      if (hasConquest) {
+      if (hasConquest && engine.hasStaticTerrain()) {
         engine.markStaticDirty();
       }
 

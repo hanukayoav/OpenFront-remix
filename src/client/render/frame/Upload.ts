@@ -29,6 +29,8 @@ export interface FrameUploadTarget {
     trailState: Uint16Array,
     dirtyRowMin: number,
     dirtyRowMax: number,
+    dirtyTiles?: readonly number[],
+    activeTileCount?: number,
   ): void;
   updateSpiralRibbons(ribbons: readonly SpiralRibbon[]): void;
   uploadRailroadState(data: Uint8Array): void;
@@ -46,7 +48,7 @@ export interface FrameUploadTarget {
     snap: boolean,
     statusData?: ReadonlyMap<number, PlayerStatusData>,
   ): void;
-  updateRelations(data: Uint8Array, size: number): void;
+  updateRelations(data: Uint8Array, size: number, activeRows?: number): void;
   setSAMAllianceClusters(clusters: ReadonlyMap<number, number>): void;
 }
 
@@ -67,12 +69,14 @@ export function uploadFrameData(
     if (frame.changedTiles.length > 0) {
       view.uploadLiveDelta(frame.tileState, frame.changedTiles);
     }
-    // Trail dirty rows come from TrailManager, independent of tile deltas
-    if (frame.trailDirtyRowMax >= 0) {
+    // Trail dirty tiles come from TrailManager, independent of tile deltas
+    if (frame.trailDirtyTiles.length > 0 || frame.trailDirtyRowMax >= 0) {
       view.uploadLiveTrailDelta(
         frame.trailState,
         frame.trailDirtyRowMin,
         frame.trailDirtyRowMax,
+        frame.trailDirtyTiles,
+        frame.trailActiveCount,
       );
     }
   } else {
@@ -118,9 +122,15 @@ export function uploadFrameData(
   // Gated: updateRelations triggers a full-map border recompute downstream,
   // so only push when the matrix was actually rebuilt this tick.
   if (frame.relationsDirty) {
-    view.updateRelations(frame.relationMatrix, frame.relationSize);
+    view.updateRelations(
+      frame.relationMatrix,
+      frame.relationSize,
+      frame.relationActiveRows,
+    );
   }
 
   // --- Alliance clusters (SAM pass) ---
-  view.setSAMAllianceClusters(frame.allianceClusters);
+  if (frame.clustersDirty) {
+    view.setSAMAllianceClusters(frame.allianceClusters);
+  }
 }

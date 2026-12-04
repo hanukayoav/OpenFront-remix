@@ -127,4 +127,47 @@ describe("StatsTable virtualization", () => {
 
     el.remove();
   });
+
+  it("avoids repeated layout measurements after initial measurement until resized", async () => {
+    const players = Array.from({ length: 30 }, (_, i) =>
+      player(`p${i}`, 100 - i),
+    );
+    const el = await mount(gameWith(players, null));
+    const scroller = el.querySelector<HTMLElement>(".stats-table-scroll")!;
+    const row = scroller.querySelector<HTMLElement>(".stats-table-row")!;
+
+    let rowHeightReads = 0;
+    let clientHeightReads = 0;
+    Object.defineProperty(row, "offsetHeight", {
+      configurable: true,
+      get: () => {
+        rowHeightReads++;
+        return 32;
+      },
+    });
+    Object.defineProperty(scroller, "clientHeight", {
+      configurable: true,
+      get: () => {
+        clientHeightReads++;
+        return 256;
+      },
+    });
+
+    // First refresh measures non-zero heights and caches them
+    el.refresh();
+    await el.updateComplete;
+    const readsAfterMeasure = rowHeightReads;
+    const clientReadsAfterMeasure = clientHeightReads;
+    expect(readsAfterMeasure).toBeGreaterThan(0);
+
+    // Subsequent refreshes must not force layout reflows
+    el.refresh();
+    await el.updateComplete;
+    el.refresh();
+    await el.updateComplete;
+    expect(rowHeightReads).toBe(readsAfterMeasure);
+    expect(clientHeightReads).toBe(clientReadsAfterMeasure);
+
+    el.remove();
+  });
 });

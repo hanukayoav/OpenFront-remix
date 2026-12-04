@@ -111,5 +111,54 @@ describe("TrailManager", () => {
     tm.update(new Map(), []);
     expect(trail[ref(5, 5)]).toBe(0);
     expect(trail[ref(6, 5)]).toBe(0);
+    expect(tm.activeTileCount).toBe(0);
+  });
+
+  it("tracks dirtyTiles and activeTileCount accurately across stamps, clears, and resets", () => {
+    const tm = new TrailManager(MAP_W, MAP_H);
+    expect(tm.activeTileCount).toBe(0);
+    expect(tm.dirtyTiles).toEqual([]);
+
+    tm.update(
+      units(
+        unit({ unitType: UT_TRADE_SHIP, pos: ref(2, 2), lastPos: ref(2, 2) }),
+      ),
+      [1],
+    );
+    expect(tm.activeTileCount).toBe(1);
+    expect(tm.dirtyTiles).toEqual([ref(2, 2)]);
+
+    tm.clearDirtyRows();
+    expect(tm.dirtyTiles).toEqual([]);
+
+    // Same position produces no new dirty tiles or active count drift
+    tm.update(
+      units(
+        unit({ unitType: UT_TRADE_SHIP, pos: ref(2, 2), lastPos: ref(2, 2) }),
+      ),
+      [1],
+    );
+    expect(tm.dirtyTiles).toEqual([]);
+    expect(tm.activeTileCount).toBe(1);
+
+    // Move by 2 tiles -> stamps 2 new tiles
+    tm.update(
+      units(
+        unit({ unitType: UT_TRADE_SHIP, pos: ref(4, 2), lastPos: ref(2, 2) }),
+      ),
+      [1],
+    );
+    expect(tm.activeTileCount).toBe(3);
+    expect(tm.dirtyTiles).toEqual([ref(3, 2), ref(4, 2)]);
+
+    // Unit disappears -> clears all 3 tiles and records them as dirty
+    tm.clearDirtyRows();
+    tm.update(new Map(), []);
+    expect(tm.activeTileCount).toBe(0);
+    expect(tm.dirtyTiles).toHaveLength(3);
+
+    tm.reset();
+    expect(tm.activeTileCount).toBe(0);
+    expect(tm.dirtyTiles).toEqual([]);
   });
 });

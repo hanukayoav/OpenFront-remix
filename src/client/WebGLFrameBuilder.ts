@@ -151,6 +151,12 @@ export class WebGLFrameBuilder {
   private readonly lastSpawnTile = new Map<number, number>();
   /** Skin atlas allocated once on first syncPlayers — player set is locked at game start. */
   private skinsInitialized = false;
+  /** True once spawn phase has ended and all known players' spawn anchors are synced. */
+  private spawnsLocked = false;
+  /** Tracks whether spawn overlay was active last tick to avoid redundant clear calls. */
+  private spawnOverlayActive = true;
+  /** Tracks whether small-player glow was active last tick to avoid redundant null calls. */
+  private smallPlayerGlowActive = true;
   // The renderer needs to know which player is "me" so affiliation tint,
   // unit colors, and SAM-radius perspective work. Push it once the local
   // player's update arrives (may take several ticks during join).
@@ -174,6 +180,9 @@ export class WebGLFrameBuilder {
     this.lastSpawnTile.clear();
     this.localPlayerSmallID = 0;
     this.skinsInitialized = false;
+    this.spawnsLocked = false;
+    this.spawnOverlayActive = true;
+    this.smallPlayerGlowActive = true;
   }
 
   /**
@@ -261,10 +270,16 @@ export class WebGLFrameBuilder {
    * no-op via the cache check.
    */
   private syncPlayerSpawns(gameView: GameView): void {
-    for (const p of gameView.players()) {
+    if (this.spawnsLocked) return;
+    const players = gameView.players();
+    let allHaveSpawn = true;
+    for (const p of players) {
       const smallID = p.smallID();
       const spawnTile = p.state.spawnTile;
-      if (spawnTile === undefined) continue;
+      if (spawnTile === undefined) {
+        allHaveSpawn = false;
+        continue;
+      }
       if (this.lastSpawnTile.get(smallID) === spawnTile) continue;
       this.lastSpawnTile.set(smallID, spawnTile);
       this.view.setPlayerSpawn(
@@ -272,6 +287,9 @@ export class WebGLFrameBuilder {
         gameView.x(spawnTile),
         gameView.y(spawnTile),
       );
+    }
+    if (!gameView.inSpawnPhase() && allHaveSpawn && players.length > 0) {
+      this.spawnsLocked = true;
     }
   }
 
@@ -335,9 +353,13 @@ export class WebGLFrameBuilder {
   private syncSpawnOverlay(gameView: GameView): void {
     const inSpawnPhase = gameView.inSpawnPhase();
     if (!inSpawnPhase) {
-      this.view.updateSpawnOverlay(false, []);
+      if (this.spawnOverlayActive) {
+        this.spawnOverlayActive = false;
+        this.view.updateSpawnOverlay(false, []);
+      }
       return;
     }
+    this.spawnOverlayActive = true;
     const me = gameView.myPlayer();
     const myTeam = me?.team() ?? null;
     const centers: SpawnCenter[] = [];
@@ -384,7 +406,10 @@ export class WebGLFrameBuilder {
       gameView.inSpawnPhase() ||
       gameView.elapsedGameSeconds() < SMALL_PLAYER_GLOW_GRACE_SECONDS
     ) {
-      this.view.updateSmallPlayerGlow(null);
+      if (this.smallPlayerGlowActive) {
+        this.smallPlayerGlowActive = false;
+        this.view.updateSmallPlayerGlow(null);
+      }
       return;
     }
     // Throttle the per-player scan + upload; the glow keeps rendering the last
@@ -395,7 +420,10 @@ export class WebGLFrameBuilder {
     // "% of the map" uses the same denominator the leaderboard/win-check use.
     const denom = gameView.numLandTiles() - gameView.numTilesWithFallout();
     if (denom <= 0) {
-      this.view.updateSmallPlayerGlow(null);
+      if (this.smallPlayerGlowActive) {
+        this.smallPlayerGlowActive = false;
+        this.view.updateSmallPlayerGlow(null);
+      }
       return;
     }
     const set = this.highlightSetBuf;
@@ -410,7 +438,13 @@ export class WebGLFrameBuilder {
         any = true;
       }
     }
-    this.view.updateSmallPlayerGlow(any ? set : null);
+    if (any) {
+      this.smallPlayerGlowActive = true;
+      this.view.updateSmallPlayerGlow(set);
+    } else if (this.smallPlayerGlowActive) {
+      this.smallPlayerGlowActive = false;
+      this.view.updateSmallPlayerGlow(null);
+    }
   }
 
   private syncPlayers(gameView: GameView): void {
@@ -423,8 +457,10 @@ export class WebGLFrameBuilder {
       }
       this.view.initSkinAtlas([...urls]);
     }
+    const players = gameView.players();
+    if (this.knownSmallIDs.size === players.length) return;
     const newPlayers: PlayerStatic[] = [];
-    for (const p of gameView.players()) {
+    for (const p of players) {
       const smallID = p.smallID();
       if (this.knownSmallIDs.has(smallID)) continue;
       this.knownSmallIDs.add(smallID);
@@ -477,6 +513,7 @@ export class WebGLFrameBuilder {
       });
     }
     if (newPlayers.length > 0) {
+      this.spawnsLocked = false;
       this.view.addPlayers(
         newPlayers,
         this.palette,
@@ -496,10 +533,12 @@ export class WebGLFrameBuilder {
    * recognized style was actually written.
    */
   private syncPlayerEffects(gameView: GameView): void {
+    const players = gameView.players();
+    if (this.effectResolved.size === players.length) return;
     const catalog = getCachedCosmetics();
     if (!catalog) return; // Catalog not loaded yet — retry on a later tick.
     let dirty = false;
-    for (const p of gameView.players()) {
+    for (const p of players) {
       const smallID = p.smallID();
       if (this.effectResolved.has(smallID)) continue;
       this.effectResolved.add(smallID);

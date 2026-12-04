@@ -101,13 +101,16 @@ export class NamePass {
   /** Slots waiting on a crown URL → set of slots that want that URL's layer. */
   private slotsWaitingForCrown = new Map<string, Set<PlayerSlot>>();
 
-  // CPU-side mirrors — batched upload in draw()
+  // CPU-side mirrors — batched partial-row upload in draw()
   private cpuPlayerData: Float32Array;
   private cpuStringData: Uint8Array;
   private cpuCursorData: Float32Array;
-  private playerDataDirty = false;
-  private stringDataDirty = false;
-  private cursorDataDirty = false;
+  private playerDirtyMin = Infinity;
+  private playerDirtyMax = -1;
+  private stringDirtyMin = Infinity;
+  private stringDirtyMax = -1;
+  private cursorDirtyMin = Infinity;
+  private cursorDirtyMax = -1;
 
   // Reusable buffers for text layout
   private stringRow: Uint8Array;
@@ -595,8 +598,10 @@ export class NamePass {
     const off = row * MAX_CHARS;
     this.cpuStringData.set(this.stringRow, off);
     this.cpuCursorData.set(this.cursorRow, off);
-    this.stringDataDirty = true;
-    this.cursorDataDirty = true;
+    if (row < this.stringDirtyMin) this.stringDirtyMin = row;
+    if (row > this.stringDirtyMax) this.stringDirtyMax = row;
+    if (row < this.cursorDirtyMin) this.cursorDirtyMin = row;
+    if (row > this.cursorDirtyMax) this.cursorDirtyMax = row;
 
     return halfWidth;
   }
@@ -690,7 +695,9 @@ export class NamePass {
       (slot.inDoomsdayClock || slot.doomsdayClockDraining ? 1 : 0);
     d[off + 35] = 0.0;
 
-    this.playerDataDirty = true;
+    const row = slot.index;
+    if (row < this.playerDirtyMin) this.playerDirtyMin = row;
+    if (row > this.playerDirtyMax) this.playerDirtyMax = row;
   }
 
   // -------------------------------------------------------------------------
@@ -714,6 +721,7 @@ export class NamePass {
   private hitTestNamePlate(now: number): number {
     const mx = this.mouseWorldX;
     const my = this.mouseWorldY;
+    if (mx <= -1e8 || my <= -1e8) return 0;
     const ns = this.settings.name;
     for (const slot of this.slots.values()) {
       if (!slot.alive) continue;
@@ -763,53 +771,73 @@ export class NamePass {
 
   draw(cameraMatrix: Float32Array, ambient: number): void {
     if (!this.textProgram.ready) return;
-    if (this.slots.size === 0) return;
+    const activePlayers = Math.min(this.slots.size, this.maxPlayers);
+    if (activePlayers === 0) return;
 
     const gl = this.gl;
-    if (this.stringDataDirty) {
+    if (this.stringDirtyMax >= this.stringDirtyMin) {
+      const minRow = this.stringDirtyMin;
+      const rowCount = this.stringDirtyMax - minRow + 1;
       gl.bindTexture(gl.TEXTURE_2D, this.stringTex);
       gl.texSubImage2D(
         gl.TEXTURE_2D,
         0,
         0,
-        0,
+        minRow,
         MAX_CHARS,
-        this.maxPlayers * LINES_PER_PLAYER,
+        rowCount,
         gl.RED_INTEGER,
         gl.UNSIGNED_BYTE,
-        this.cpuStringData,
+        this.cpuStringData.subarray(
+          minRow * MAX_CHARS,
+          (this.stringDirtyMax + 1) * MAX_CHARS,
+        ),
       );
-      this.stringDataDirty = false;
+      this.stringDirtyMin = Infinity;
+      this.stringDirtyMax = -1;
     }
-    if (this.cursorDataDirty) {
+    if (this.cursorDirtyMax >= this.cursorDirtyMin) {
+      const minRow = this.cursorDirtyMin;
+      const rowCount = this.cursorDirtyMax - minRow + 1;
       gl.bindTexture(gl.TEXTURE_2D, this.cursorTex);
       gl.texSubImage2D(
         gl.TEXTURE_2D,
         0,
         0,
-        0,
+        minRow,
         MAX_CHARS,
-        this.maxPlayers * LINES_PER_PLAYER,
+        rowCount,
         gl.RED,
         gl.FLOAT,
-        this.cpuCursorData,
+        this.cpuCursorData.subarray(
+          minRow * MAX_CHARS,
+          (this.cursorDirtyMax + 1) * MAX_CHARS,
+        ),
       );
-      this.cursorDataDirty = false;
+      this.cursorDirtyMin = Infinity;
+      this.cursorDirtyMax = -1;
     }
-    if (this.playerDataDirty) {
+    if (this.playerDirtyMax >= this.playerDirtyMin) {
+      const minRow = this.playerDirtyMin;
+      const rowCount = this.playerDirtyMax - minRow + 1;
+      const rowFloats = PLAYER_DATA_COLS * 4;
       gl.bindTexture(gl.TEXTURE_2D, this.playerDataTex);
       gl.texSubImage2D(
         gl.TEXTURE_2D,
         0,
         0,
-        0,
+        minRow,
         PLAYER_DATA_COLS,
-        this.maxPlayers,
+        rowCount,
         gl.RGBA,
         gl.FLOAT,
-        this.cpuPlayerData,
+        this.cpuPlayerData.subarray(
+          minRow * rowFloats,
+          (this.playerDirtyMax + 1) * rowFloats,
+        ),
       );
-      this.playerDataDirty = false;
+      this.playerDirtyMin = Infinity;
+      this.playerDirtyMax = -1;
     }
 
     const fadeOwnerID = this.hitTestNamePlate(performance.now() / 1000);
@@ -818,7 +846,7 @@ export class NamePass {
       cameraMatrix,
       this.settings,
       this.vao,
-      this.maxPlayers,
+      activePlayers,
       ambient,
       this.highlightOwnerID,
       fadeOwnerID,
@@ -828,8 +856,15 @@ export class NamePass {
       this.settings,
       this.vao,
       fadeOwnerID,
+      activePlayers,
     );
-    this.iconProgram.draw(cameraMatrix, this.settings, this.vao, fadeOwnerID);
+    this.iconProgram.draw(
+      cameraMatrix,
+      this.settings,
+      this.vao,
+      fadeOwnerID,
+      activePlayers,
+    );
 
     if (this.settings.passEnabled.nameDebug) {
       this.debugProgram.draw(cameraMatrix, this.settings, this.vao);

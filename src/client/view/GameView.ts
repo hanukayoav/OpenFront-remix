@@ -211,13 +211,17 @@ export class GameView implements GameMap {
       revealedRailTiles: this.railroadCache.revealedRailTiles,
       trailDirtyRowMin: 0,
       trailDirtyRowMax: -1,
+      trailDirtyTiles: this.trailManager.dirtyTiles,
+      trailActiveCount: 0,
       // Derived data — populated each tick by populateFrame(). Empty defaults
       // here so the type is satisfied before the first update().
       playerStatus: new Map(),
       relationMatrix: new Uint8Array(0),
       relationSize: 0,
+      relationActiveRows: 0,
       relationsDirty: false,
       allianceClusters: new Map(),
+      clustersDirty: false,
       nukeTelegraphs: [],
       attackRings: [],
       structuresDirty: false,
@@ -612,6 +616,8 @@ export class GameView implements GameMap {
     f.railroadDirty = this.railroadCache.railroadDirty;
     f.trailDirtyRowMin = this.trailManager.dirtyRowMin;
     f.trailDirtyRowMax = this.trailManager.dirtyRowMax;
+    f.trailDirtyTiles = this.trailManager.dirtyTiles;
+    f.trailActiveCount = this.trailManager.activeTileCount;
 
     f.playerStatus = computePlayerStatus(this._playerStates, this._unitStates, {
       localPlayerSmallID: this._myPlayer?.smallID() ?? 0,
@@ -636,6 +642,7 @@ export class GameView implements GameMap {
       const rel = buildRelationMatrix(this._playerStates, this._teams);
       f.relationMatrix = rel.matrix;
       f.relationSize = rel.size;
+      f.relationActiveRows = rel.activeRows;
       f.relationsDirty = true;
     } else {
       f.relationsDirty = false;
@@ -643,6 +650,9 @@ export class GameView implements GameMap {
     if (this._clustersDirty) {
       this._clustersDirty = false;
       f.allianceClusters = computeAllianceClusters(this._playerStates);
+      f.clustersDirty = true;
+    } else {
+      f.clustersDirty = false;
     }
     f.nukeTelegraphs = extractNukeTelegraphs(
       this._unitStates,

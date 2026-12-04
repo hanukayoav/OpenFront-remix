@@ -376,6 +376,24 @@ export class DualLayerEngine {
   // ============================================================
 
   /**
+   * Returns true when static terrain geometry or a non-transparent background
+   * is configured on the static 2D canvas.
+   */
+  public hasStaticTerrain(): boolean {
+    if (!this.staticTerrain) return false;
+    if (
+      this.staticTerrain.backgroundColor &&
+      this.staticTerrain.backgroundColor !== "transparent"
+    ) {
+      return true;
+    }
+    return (
+      this.staticTerrain.landPolygons.length > 0 ||
+      this.staticTerrain.neutralBoundaries.length > 0
+    );
+  }
+
+  /**
    * Renders static landmass geometry, neutral boundary strokes, and static terrain.
    * Only called on viewport resize or when map territory boundaries permanently shift.
    */

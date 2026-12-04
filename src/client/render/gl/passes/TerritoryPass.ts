@@ -65,10 +65,12 @@ export class TerritoryPass {
 
   /**
    * True when a tile's fallout bit flipped since the last consume (or a full
-   * state replacement happened, which may contain fallout). The renderer uses
+   * state replacement happened with fallout present/cleared). The renderer uses
    * this to activate the heat-decay pass only while fallout is in play.
    */
   private falloutTouched = false;
+  /** Exact count of tiles currently holding FALLOUT_BIT in cpuTileState. */
+  private falloutTileCount = 0;
 
   /**
    * True after a full state replacement (initial load / seek). flushTileTexture
@@ -203,12 +205,20 @@ export class TerritoryPass {
 
   /** Live-game path: snapshot the initial tile state and clear pending drip. */
   setLiveRef(tileState: Uint16Array): void {
+    const prevFallout = this.falloutTileCount;
     this.cpuTileState.set(tileState);
+    let falloutCount = 0;
+    for (let i = 0; i < tileState.length; i++) {
+      if ((tileState[i] & FALLOUT_BIT) !== 0) falloutCount++;
+    }
+    this.falloutTileCount = falloutCount;
     this.clearDripBuckets();
     this.scatter.clear();
     this.fullUploadPending = true;
     this.tilesDirty = true;
-    this.falloutTouched = true; // conservative: replaced state may have fallout
+    if (falloutCount > 0 || prevFallout > 0) {
+      this.falloutTouched = true;
+    }
   }
 
   /**
@@ -255,6 +265,8 @@ export class TerritoryPass {
         const prev = ts[ref];
         if (((prev ^ state) & FALLOUT_BIT) !== 0) {
           this.falloutTouched = true;
+          if ((state & FALLOUT_BIT) !== 0) this.falloutTileCount++;
+          else this.falloutTileCount--;
         }
         ts[ref] = state;
         if (!pending) {
@@ -292,6 +304,8 @@ export class TerritoryPass {
         const prev = ts[ref];
         if (((prev ^ state) & FALLOUT_BIT) !== 0) {
           this.falloutTouched = true;
+          if ((state & FALLOUT_BIT) !== 0) this.falloutTileCount++;
+          else this.falloutTileCount--;
         }
         ts[ref] = state;
         if (!pending) {
@@ -318,6 +332,11 @@ export class TerritoryPass {
   // ---------------------------------------------------------------------------
   // Queries
   // ---------------------------------------------------------------------------
+
+  /** True when at least one tile on the GPU carries FALLOUT_BIT. */
+  hasFallout(): boolean {
+    return this.falloutTileCount > 0;
+  }
 
   /**
    * Returns true (and resets) if any fallout bit flipped since the last call.

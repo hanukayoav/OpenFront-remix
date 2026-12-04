@@ -52,6 +52,10 @@ export interface FrameData {
    */
   readonly trailDirtyRowMin: number;
   readonly trailDirtyRowMax: number;
+  /** Changed trail tile refs this tick for GPU scatter uploads. */
+  readonly trailDirtyTiles: readonly number[];
+  /** Count of currently stamped (non-zero) trail tiles. */
+  readonly trailActiveCount: number;
 
   /**
    * Live spiral nukeTrail ribbons (helix polylines from SpiralTrails) —
@@ -65,6 +69,8 @@ export interface FrameData {
   readonly playerStatus: ReadonlyMap<number, PlayerStatusData>;
   readonly relationMatrix: Uint8Array;
   readonly relationSize: number;
+  /** Number of leading relation rows populated (0..maxSmallID). */
+  readonly relationActiveRows: number;
   /**
    * True when relationMatrix was rebuilt this tick (alliance/embargo change).
    * Consumers skip the GPU upload — and the full-map border recompute it
@@ -72,6 +78,8 @@ export interface FrameData {
    */
   readonly relationsDirty: boolean;
   readonly allianceClusters: ReadonlyMap<number, number>;
+  /** True when allianceClusters was rebuilt this tick. */
+  readonly clustersDirty: boolean;
   readonly nukeTelegraphs: NukeTelegraphData[];
   readonly attackRings: AttackRingInput[];
   /** True when structures changed this tick (added/removed/level change). */

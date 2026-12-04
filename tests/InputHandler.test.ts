@@ -1,7 +1,9 @@
 import {
+  AlternateViewEvent,
   AutoUpgradeEvent,
   ConfirmGhostStructureEvent,
   ContextMenuEvent,
+  DragEvent,
   InputHandler,
   UnitSelectionEvent,
   WarshipSelectionBoxCancelEvent,
@@ -1221,5 +1223,81 @@ describe("InputHandler right-click cancels unit selection (#4692)", () => {
     expect(
       emitted.some((e) => e instanceof WarshipSelectionBoxCancelEvent),
     ).toBe(true);
+  });
+});
+
+describe("InputHandler lazy moveInterval polling", () => {
+  let inputHandler: InputHandler;
+  let eventBus: EventBus;
+  let canvas: HTMLCanvasElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    new UserSettings().removeCached(KEYBINDS_KEY, false);
+    canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    eventBus = new EventBus();
+    inputHandler = new InputHandler(
+      {
+        inSpawnPhase: () => false,
+        myPlayer: () => ({ isAlive: () => true }),
+      } as unknown as GameView,
+      {
+        attackRatio: 20,
+        ghostStructure: null,
+        rocketDirectionUp: true,
+        upgradeMultiplier: 1,
+      },
+      canvas,
+      eventBus,
+    );
+    inputHandler.initialize();
+  });
+
+  afterEach(() => {
+    inputHandler.destroy();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("does not run moveInterval or query DOM while idle, and stops it on keyup", () => {
+    const querySpy = vi.spyOn(document, "querySelector");
+    vi.advanceTimersByTime(100);
+    expect(querySpy).not.toHaveBeenCalled();
+
+    const dragSpy = vi.fn();
+    eventBus.on(DragEvent, dragSpy);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW" }));
+    vi.advanceTimersByTime(10);
+    expect(dragSpy).toHaveBeenCalled();
+
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW" }));
+    querySpy.mockClear();
+    dragSpy.mockClear();
+    vi.advanceTimersByTime(100);
+    expect(querySpy).not.toHaveBeenCalled();
+    expect(dragSpy).not.toHaveBeenCalled();
+  });
+
+  it("releases alternateView and stops moveInterval if a blocking modal opens while held", () => {
+    const altEvents: boolean[] = [];
+    eventBus.on(AlternateViewEvent, (e) => altEvents.push(e.alternateView));
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    expect(altEvents).toEqual([true]);
+
+    const modal = document.createElement("div");
+    modal.setAttribute("data-confirm-dialog-overlay", "true");
+    document.body.appendChild(modal);
+
+    vi.advanceTimersByTime(5);
+    expect(altEvents).toEqual([true, false]);
+
+    const querySpy = vi.spyOn(document, "querySelector");
+    vi.advanceTimersByTime(100);
+    expect(querySpy).not.toHaveBeenCalled();
   });
 });

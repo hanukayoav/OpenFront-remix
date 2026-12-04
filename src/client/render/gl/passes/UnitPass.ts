@@ -223,11 +223,13 @@ export class UnitPass {
   private groundVao: WebGLVertexArrayObject;
   private groundBuf: DynamicInstanceBuffer;
   private groundCount = 0;
+  private groundDirty = false;
 
   // Missiles/projectiles (nukes, shells, SAM) — render above structures
   private missileVao: WebGLVertexArrayObject;
   private missileBuf: DynamicInstanceBuffer;
   private missileCount = 0;
+  private missileDirty = false;
 
   // Per-frame nuke smoothing: flat SMOOTH_SEG_STRIDE-wide tuples
   // (instanceIdx, lastX, lastY, x, y) recorded each tick, lerped into the
@@ -533,27 +535,8 @@ export class UnitPass {
       }
     }
 
-    const gl = this.gl;
-    if (this.groundCount > 0) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuf.buffer);
-      gl.bufferSubData(
-        gl.ARRAY_BUFFER,
-        0,
-        this.groundBuf.float32,
-        0,
-        this.groundCount * FLOATS_PER_INSTANCE,
-      );
-    }
-    if (this.missileCount > 0) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.missileBuf.buffer);
-      gl.bufferSubData(
-        gl.ARRAY_BUFFER,
-        0,
-        this.missileBuf.float32,
-        0,
-        this.missileCount * FLOATS_PER_INSTANCE,
-      );
-    }
+    this.groundDirty = this.groundCount > 0;
+    this.missileDirty = this.missileCount > 0;
   }
 
   setAltView(active: boolean): void {
@@ -614,8 +597,19 @@ export class UnitPass {
   /** Draw ground/sea units (boats, trains). Render below structures. */
   drawGround(cameraMatrix: Float32Array): void {
     if (this.groundCount === 0) return;
-    this.bindProgram(cameraMatrix);
     const gl = this.gl;
+    if (this.groundDirty) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuf.buffer);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        0,
+        this.groundBuf.float32,
+        0,
+        this.groundCount * FLOATS_PER_INSTANCE,
+      );
+      this.groundDirty = false;
+    }
+    this.bindProgram(cameraMatrix);
     gl.bindVertexArray(this.groundVao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.groundCount);
   }
@@ -623,9 +617,23 @@ export class UnitPass {
   /** Draw missiles/projectiles (nukes, shells, SAM, MIRV warheads). Render above structures. */
   drawMissiles(cameraMatrix: Float32Array): void {
     if (this.missileCount === 0) return;
-    this.applyMissileSmoothing();
-    this.bindProgram(cameraMatrix);
     const gl = this.gl;
+    if (this.smoothSegs.length > 0) {
+      // applyMissileSmoothing uploads the entire active missile buffer after lerping.
+      this.applyMissileSmoothing();
+      this.missileDirty = false;
+    } else if (this.missileDirty) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.missileBuf.buffer);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        0,
+        this.missileBuf.float32,
+        0,
+        this.missileCount * FLOATS_PER_INSTANCE,
+      );
+      this.missileDirty = false;
+    }
+    this.bindProgram(cameraMatrix);
     gl.bindVertexArray(this.missileVao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, this.missileCount);
   }
