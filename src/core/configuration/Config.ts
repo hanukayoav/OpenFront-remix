@@ -709,6 +709,11 @@ export class Config {
     attacker: Player,
     defender: Player | TerraNullius,
     tileToConquer: TileRef,
+    out?: {
+      attackerTroopLoss: number;
+      defenderTroopLoss: number;
+      tilesPerTickUsed: number;
+    },
   ): {
     attackerTroopLoss: number;
     defenderTroopLoss: number;
@@ -736,16 +741,25 @@ export class Config {
         throw new Error(`terrain type ${type} not supported`);
     }
     if (defender.isPlayer()) {
-      for (const dp of gm.nearbyUnits(
-        tileToConquer,
-        gm.config().defensePostRange(),
-        UnitType.DefensePost,
-      )) {
-        if (dp.unit.owner() === defender) {
-          mag *= this.defensePostDefenseBonus();
-          speed *= this.defensePostSpeedBonus();
+      const defUnits = defender.units();
+      let hasDefensePost = false;
+      for (let i = 0; i < defUnits.length; i++) {
+        if (defUnits[i].type() === UnitType.DefensePost) {
+          hasDefensePost = true;
           break;
         }
+      }
+      if (
+        hasDefensePost &&
+        gm.hasUnitNearby(
+          tileToConquer,
+          gm.config().defensePostRange(),
+          UnitType.DefensePost,
+          defender.id(),
+        )
+      ) {
+        mag *= this.defensePostDefenseBonus();
+        speed *= this.defensePostSpeedBonus();
       }
     }
 
@@ -804,26 +818,42 @@ export class Config {
       const attackerTroopLoss =
         0.6 * currentAttackerLoss + 0.4 * altAttackerLoss;
 
+      const tilesPerTickUsed =
+        within(defender.troops() / (5 * attackTroops), 0.2, 1.5) *
+        speed *
+        largeDefenderSpeedDebuff *
+        largeAttackerSpeedBonus *
+        (defender.isTraitor() ? this.traitorSpeedDebuff() : 1);
+
+      if (out !== undefined) {
+        out.attackerTroopLoss = attackerTroopLoss;
+        out.defenderTroopLoss = defenderTroopLoss;
+        out.tilesPerTickUsed = tilesPerTickUsed;
+        return out;
+      }
       return {
         attackerTroopLoss,
         defenderTroopLoss,
-        tilesPerTickUsed:
-          within(defender.troops() / (5 * attackTroops), 0.2, 1.5) *
-          speed *
-          largeDefenderSpeedDebuff *
-          largeAttackerSpeedBonus *
-          (defender.isTraitor() ? this.traitorSpeedDebuff() : 1),
+        tilesPerTickUsed,
       };
     } else {
+      const attackerTroopLoss =
+        attacker.type() === PlayerType.Bot ? mag / 10 : mag / 5;
+      const tilesPerTickUsed = within(
+        (2000 * Math.max(10, speed)) / attackTroops,
+        5,
+        100,
+      );
+      if (out !== undefined) {
+        out.attackerTroopLoss = attackerTroopLoss;
+        out.defenderTroopLoss = 0;
+        out.tilesPerTickUsed = tilesPerTickUsed;
+        return out;
+      }
       return {
-        attackerTroopLoss:
-          attacker.type() === PlayerType.Bot ? mag / 10 : mag / 5,
+        attackerTroopLoss,
         defenderTroopLoss: 0,
-        tilesPerTickUsed: within(
-          (2000 * Math.max(10, speed)) / attackTroops,
-          5,
-          100,
-        ),
+        tilesPerTickUsed,
       };
     }
   }

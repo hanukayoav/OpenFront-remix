@@ -138,4 +138,45 @@ describe("TileSet", () => {
       expect(tileSet.has(v)).toBe(reference.has(v));
     }
   });
+
+  it("releases iterDepth on early break so subsequent deletes still compact", () => {
+    const s = new TileSet();
+    for (let i = 0; i < 200; i++) s.add(i);
+
+    const visited: number[] = [];
+    for (const v of s) {
+      visited.push(v);
+      if (visited.length === 5) break;
+    }
+    expect(visited).toEqual([0, 1, 2, 3, 4]);
+
+    // Deleting >2/3 of entries should trigger compaction because iterDepth returned to 0.
+    for (let i = 0; i < 190; i++) s.delete(i);
+    expect(s.size).toBe(10);
+    expect([...s]).toEqual([190, 191, 192, 193, 194, 195, 196, 197, 198, 199]);
+  });
+
+  it("does not leak iterDepth when an iterator is created but never advanced", () => {
+    const s = new TileSet();
+    for (let i = 0; i < 128; i++) s.add(i);
+    const unused = s.values();
+    expect(unused).toBeDefined();
+    for (let i = 0; i < 120; i++) s.delete(i);
+    expect(s.size).toBe(8);
+    expect([...s]).toEqual([120, 121, 122, 123, 124, 125, 126, 127]);
+  });
+
+  it("reuses deleted hash slots without duplicating entries", () => {
+    const s = new TileSet();
+    for (let round = 0; round < 50; round++) {
+      for (let i = 0; i < 20; i++) s.add(round * 100 + i);
+      for (let i = 0; i < 20; i++) s.add(round * 100 + i); // duplicate check
+      expect(s.size).toBe(20);
+      for (let i = 0; i < 20; i++) expect(s.delete(round * 100 + i)).toBe(true);
+      expect(s.size).toBe(0);
+    }
+    s.add(42);
+    expect(s.has(42)).toBe(true);
+    expect([...s]).toEqual([42]);
+  });
 });

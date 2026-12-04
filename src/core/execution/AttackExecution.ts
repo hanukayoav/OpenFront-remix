@@ -39,6 +39,11 @@ export class AttackExecution implements Execution {
   // Reusable neighbor buffers to avoid closures/allocation in hot loops.
   private nbuf: TileRef[] = [0, 0, 0, 0];
   private nbuf2: TileRef[] = [0, 0, 0, 0];
+  private attackLogicOut = {
+    attackerTroopLoss: 0,
+    defenderTroopLoss: 0,
+    tilesPerTickUsed: 0,
+  };
 
   // Specific connected land piece tiles of the defender, if targeted
   private targetPieceTiles: Set<TileRef> | null = null;
@@ -234,22 +239,25 @@ export class AttackExecution implements Execution {
 
     this.toConquer.clear();
     this.attack.clearBorder();
-    for (const tile of this._owner.borderTiles()) {
-      if (this.targetPieceTiles !== null) {
+    const targetPieceTiles = this.targetPieceTiles;
+    const map = this.map;
+    const nbuf = this.nbuf;
+    this._owner.borderTiles().forEach((tile) => {
+      if (targetPieceTiles !== null) {
         let bordersPiece = false;
-        const numNeighbors = this.map.neighbors4(tile, this.nbuf);
+        const numNeighbors = map.neighbors4(tile, nbuf);
         for (let i = 0; i < numNeighbors; i++) {
-          if (this.targetPieceTiles.has(this.nbuf[i])) {
+          if (targetPieceTiles.has(nbuf[i])) {
             bordersPiece = true;
             break;
           }
         }
         if (!bordersPiece) {
-          continue;
+          return;
         }
       }
       this.addNeighbors(tile);
-    }
+    });
   }
 
   private retreat(malusPercent = 0) {
@@ -329,9 +337,16 @@ export class AttackExecution implements Execution {
       );
 
     // Tank (vanguard) effects need spatial queries per conquered tile. Most
-    // players own no tanks, so check once per tick and skip those queries
-    // entirely. Tanks can't be created mid-loop, so this stays accurate.
-    const hasTanks = this._owner.units(UnitType.Tank).length > 0;
+    // players own no tanks, so check once per tick without allocating and skip
+    // those queries entirely. Tanks can't be created mid-loop, so this stays accurate.
+    const ownerUnits = this._owner.units();
+    let hasTanks = false;
+    for (let i = 0; i < ownerUnits.length; i++) {
+      if (ownerUnits[i].type() === UnitType.Tank) {
+        hasTanks = true;
+        break;
+      }
+    }
     const tankFiringRange = hasTanks ? this.mg.config().tankFiringRange() : 0;
 
     while (numTilesPerTick > 0) {
@@ -376,17 +391,18 @@ export class AttackExecution implements Execution {
           this._owner,
           this.target,
           tileToConquer,
+          this.attackLogicOut,
         );
       // Vanguard Covering Fire
       let finalAttackerLoss = attackerTroopLoss;
       const hasVanguard =
         hasTanks &&
-        this.mg.nearbyUnits(
+        this.mg.hasUnitNearby(
           tileToConquer,
           tankFiringRange,
           UnitType.Tank,
-          ({ unit }) => unit.owner() === this._owner && unit.isActive(),
-        ).length > 0;
+          this._owner.id(),
+        );
       if (hasVanguard) {
         const reduction = this.mg.config().tankVanguardCasualtyReduction();
         finalAttackerLoss = Math.floor(attackerTroopLoss * (1 - reduction));

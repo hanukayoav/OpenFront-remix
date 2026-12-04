@@ -276,13 +276,34 @@ export class PlayerExecution implements Execution {
       return;
     }
 
-    const tiles = this.floodFillWithGen(
-      this.bumpGeneration(),
-      this.traversalState().visited,
-      [firstTile],
-      (tile, cb) => this.mg.forEachNeighbor(tile, cb),
-      (tile) => this.mg.ownerID(tile) === this.player.smallID(),
-    );
+    const state = this.traversalState();
+    const currentGen = this.bumpGeneration();
+    const visited = state.visited;
+    const stack = state.stack;
+    const map = this.map;
+    const mySmallID = this.player.smallID();
+    const nbuf = this.nbuf;
+
+    const tiles: TileRef[] = [];
+    stack.length = 0;
+    if (map.ownerID(firstTile) === mySmallID) {
+      visited[firstTile] = currentGen;
+      tiles.push(firstTile);
+      stack.push(firstTile);
+    }
+
+    while (stack.length > 0) {
+      const tile = stack.pop()!;
+      const count = map.neighbors4(tile, nbuf);
+      for (let i = 0; i < count; i++) {
+        const neighbor = nbuf[i];
+        if (visited[neighbor] === currentGen) continue;
+        if (map.ownerID(neighbor) !== mySmallID) continue;
+        visited[neighbor] = currentGen;
+        tiles.push(neighbor);
+        stack.push(neighbor);
+      }
+    }
 
     if (this.player.numTilesOwned() === tiles.length) {
       this.mg.conquerPlayer(capturing, this.player);
@@ -338,6 +359,8 @@ export class PlayerExecution implements Execution {
     return getMode(neighbors);
   }
 
+  private nbuf8: TileRef[] = [0, 0, 0, 0, 0, 0, 0, 0];
+
   private calculateClusters(): TileRef[][] {
     const borderTiles = this.player.borderTiles();
     if (borderTiles.size === 0) return [];
@@ -345,6 +368,8 @@ export class PlayerExecution implements Execution {
     const state = this.traversalState();
     const currentGen = this.bumpGeneration();
     const visited = state.visited;
+    const stack = state.stack;
+    const nbuf8 = this.nbuf8;
 
     const clusters: TileRef[][] = [];
 
@@ -352,20 +377,32 @@ export class PlayerExecution implements Execution {
     // iterator-result object per element, and border sets can be huge.
     const mySmallID = this.player.smallID();
     const map = this.map;
-    const neighborFn = (tile: TileRef, cb: (neighbor: TileRef) => void) =>
-      this.mg.forEachNeighborWithDiag(tile, cb);
-    const includeFn = (tile: TileRef) =>
-      map.ownerID(tile) === mySmallID && map.isBorder(tile);
     borderTiles.forEach((startTile) => {
       if (visited[startTile] === currentGen) return;
+      if (map.ownerID(startTile) !== mySmallID || !map.isBorder(startTile)) {
+        return;
+      }
 
-      const cluster = this.floodFillWithGen(
-        currentGen,
-        visited,
-        [startTile],
-        neighborFn,
-        includeFn,
-      );
+      const cluster: TileRef[] = [startTile];
+      visited[startTile] = currentGen;
+      stack.length = 0;
+      stack.push(startTile);
+
+      while (stack.length > 0) {
+        const tile = stack.pop()!;
+        const count = map.neighbors8(tile, nbuf8);
+        for (let i = 0; i < count; i++) {
+          const neighbor = nbuf8[i];
+          if (visited[neighbor] === currentGen) continue;
+          if (map.ownerID(neighbor) !== mySmallID || !map.isBorder(neighbor)) {
+            continue;
+          }
+          visited[neighbor] = currentGen;
+          cluster.push(neighbor);
+          stack.push(neighbor);
+        }
+      }
+
       clusters.push(cluster);
     });
     return clusters;
@@ -388,48 +425,6 @@ export class PlayerExecution implements Execution {
 
   private bumpGeneration(): number {
     return bumpTraversalGeneration(this.traversalState());
-  }
-
-  private floodFillWithGen(
-    currentGen: number,
-    visited: Uint32Array,
-    startTiles: TileRef[],
-    neighborFn: (tile: TileRef, callback: (neighbor: TileRef) => void) => void,
-    includeFn: (tile: TileRef) => boolean,
-  ): TileRef[] {
-    // The visited generation array already deduplicates, so the result can be
-    // a plain array (in mark order) — far cheaper than a Set of the same
-    // size. The DFS stack is reused across fills via the traversal state.
-    const result: TileRef[] = [];
-    const stack = this.traversalState().stack;
-    stack.length = 0;
-
-    for (const start of startTiles) {
-      if (visited[start] === currentGen) continue;
-      if (!includeFn(start)) continue;
-      visited[start] = currentGen;
-      result.push(start);
-      stack.push(start);
-    }
-
-    const visit = (neighbor: TileRef) => {
-      if (visited[neighbor] === currentGen) {
-        return;
-      }
-      if (!includeFn(neighbor)) {
-        return;
-      }
-      visited[neighbor] = currentGen;
-      result.push(neighbor);
-      stack.push(neighbor);
-    };
-
-    while (stack.length > 0) {
-      const tile = stack.pop()!;
-      neighborFn(tile, visit);
-    }
-
-    return result;
   }
 
   private removeOnDeath(): void {

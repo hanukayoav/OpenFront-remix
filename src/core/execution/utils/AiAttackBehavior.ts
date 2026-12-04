@@ -91,9 +91,9 @@ export class AiAttackBehavior {
         borderHasNonNukedTerraNullius = true;
       }
     };
-    for (const t of this.player.borderTiles()) {
+    this.player.borderTiles().forEach((t) => {
       this.game.forEachNeighbor(t, visit);
-    }
+    });
     const playerNeighbors = this.player.nearby();
     for (const n of playerNeighbors) {
       if (n.isPlayer()) borderingPlayerSet.add(n);
@@ -142,6 +142,15 @@ export class AiAttackBehavior {
     this.attackBestTarget(borderingFriends, borderingEnemies);
   }
 
+  private collectShoreTiles(player: Player): TileRef[] {
+    const shores: TileRef[] = [];
+    const game = this.game;
+    player.borderTiles().forEach((t) => {
+      if (game.isShore(t)) shores.push(t);
+    });
+    return shores;
+  }
+
   private attackWithRandomBoat(borderingEnemies: Player[] = []) {
     if (this.player === null) throw new Error("not initialized");
 
@@ -158,9 +167,7 @@ export class AiAttackBehavior {
     }
 
     // Check if we have any shore tiles to launch from
-    const shore = Array.from(this.player.borderTiles()).filter((t) =>
-      this.game.isShore(t),
-    );
+    const shore = this.collectShoreTiles(this.player);
     if (shore.length === 0) {
       return;
     }
@@ -586,6 +593,9 @@ export class AiAttackBehavior {
     if (this.game.config().isUnitDisabled(UnitType.MissileSilo)) {
       return false;
     }
+    if (this.game.numTilesWithFallout() === 0) {
+      return false;
+    }
 
     // Boolean result, so neighbor order doesn't matter; a reused scratch
     // buffer keeps this allocation-free and allows early exit.
@@ -652,11 +662,9 @@ export class AiAttackBehavior {
       return null;
     }
 
-    // Check if we have any shore tiles to launch from
-    const hasShore = Array.from(this.player.borderTiles()).some((t) =>
-      this.game.isShore(t),
-    );
-    if (!hasShore) return null;
+    // Check if we have any shore tiles to launch from (reused below across targets)
+    const myShores = this.collectShoreTiles(this.player);
+    if (myShores.length === 0) return null;
 
     const filteredPlayers = this.game.players().filter((p) => {
       if (p === this.player) return false;
@@ -692,12 +700,8 @@ export class AiAttackBehavior {
     for (const entry of sortedPlayers) {
       const closest = closestTwoTiles(
         this.game,
-        Array.from(this.player.borderTiles()).filter((t) =>
-          this.game.isShore(t),
-        ),
-        Array.from(entry.player.borderTiles()).filter((t) =>
-          this.game.isShore(t),
-        ),
+        myShores,
+        this.collectShoreTiles(entry.player),
       );
       if (closest === null) continue;
 
@@ -810,8 +814,11 @@ export class AiAttackBehavior {
   }
 
   private hasLandBorderWithTerraNullius(): boolean {
+    const nbuf = NEIGHBOR_SCRATCH;
     for (const border of this.player.borderTiles()) {
-      for (const neighbor of this.game.neighbors(border)) {
+      const n = this.game.neighbors4(border, nbuf);
+      for (let i = 0; i < n; i++) {
+        const neighbor = nbuf[i];
         if (
           this.game.isLand(neighbor) &&
           !this.game.isImpassable(neighbor) &&
@@ -840,9 +847,7 @@ export class AiAttackBehavior {
       [-1, 0],
       [1, 0],
     ];
-    const shores = Array.from(this.player.borderTiles()).filter((t) =>
-      this.game.isShore(t),
-    );
+    const shores = this.collectShoreTiles(this.player);
 
     for (let i = 0; i < shores.length; i += 10) {
       const border = shores[i];
@@ -1076,8 +1081,8 @@ export class AiAttackBehavior {
 
     const closest = closestTwoTiles(
       this.game,
-      Array.from(this.player.borderTiles()).filter((t) => this.game.isShore(t)),
-      Array.from(target.borderTiles()).filter((t) => this.game.isShore(t)),
+      this.collectShoreTiles(this.player),
+      this.collectShoreTiles(target),
     );
     if (closest === null) {
       return false;
