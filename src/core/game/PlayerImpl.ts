@@ -45,8 +45,6 @@ import { andFN, manhattanDistFN, TileRef } from "./GameMap";
 import {
   ATTACK_DELTA_INCOMING,
   ATTACK_DELTA_OUTGOING,
-  diffPlayerUpdate,
-  packAttackTroopDeltas,
 } from "./GameUpdateUtils";
 import {
   AllianceView,
@@ -153,6 +151,8 @@ export class PlayerImpl implements Player {
    * first emission (full snapshot sent).
    */
   public lastSentUpdate: PlayerUpdate | undefined;
+  private lastOutgoingTroops: number[] = [];
+  private lastIncomingTroops: number[] = [];
 
   constructor(
     private mg: GameImpl,
@@ -183,46 +183,466 @@ export class PlayerImpl implements Player {
    * `attackTroopsOut` as `[smallID, direction, index, troops]` quads
    * (→ `packedAttackUpdates`) instead of re-sending whole attack arrays.
    *
-   * `lastSentUpdate` is updated to the full snapshot on every call.
+   * `lastSentUpdate` is updated in place to reflect the latest sent state so
+   * unchanged ticks allocate zero objects or arrays.
    */
   toUpdate(
     statsOut?: number[],
     attackTroopsOut?: number[],
   ): PlayerUpdate | null {
-    const full = this.toFullUpdate();
     const prev = this.lastSentUpdate;
-    this.lastSentUpdate = full;
-    if (prev === undefined) return full;
+    if (prev === undefined) {
+      const full = this.toFullUpdate();
+      // Keep a private shallow copy so in-place snapshot updates on later ticks
+      // never mutate the object returned on the first emission.
+      this.lastSentUpdate = { ...full };
+      const outA = full.outgoingAttacks!;
+      this.lastOutgoingTroops.length = outA.length;
+      for (let i = 0; i < outA.length; i++) {
+        this.lastOutgoingTroops[i] = outA[i].troops;
+      }
+      const inA = full.incomingAttacks!;
+      this.lastIncomingTroops.length = inA.length;
+      for (let i = 0; i < inA.length; i++) {
+        this.lastIncomingTroops[i] = inA[i].troops;
+      }
+      return full;
+    }
+
+    const smallID = this._smallID;
+    const tilesOwned = this._tiles.size;
+    const gold = this._gold;
+    const troops = this.troops();
     if (
-      statsOut !== undefined &&
-      (prev.tilesOwned !== full.tilesOwned ||
-        prev.gold !== full.gold ||
-        prev.troops !== full.troops)
+      prev.tilesOwned !== tilesOwned ||
+      prev.gold !== gold ||
+      prev.troops !== troops
     ) {
-      statsOut.push(
-        full.smallID!,
-        full.tilesOwned!,
-        Number(full.gold),
-        full.troops!,
-      );
+      if (statsOut !== undefined) {
+        statsOut.push(smallID, tilesOwned, Number(gold), troops);
+      }
+      prev.tilesOwned = tilesOwned;
+      prev.gold = gold;
+      prev.troops = troops;
     }
-    if (attackTroopsOut !== undefined) {
-      packAttackTroopDeltas(
-        prev.outgoingAttacks,
-        full.outgoingAttacks,
-        full.smallID!,
-        ATTACK_DELTA_OUTGOING,
-        attackTroopsOut,
-      );
-      packAttackTroopDeltas(
-        prev.incomingAttacks,
-        full.incomingAttacks,
-        full.smallID!,
-        ATTACK_DELTA_INCOMING,
-        attackTroopsOut,
-      );
+
+    let diff: PlayerUpdate | null = null;
+    const pid = this.playerInfo.id;
+
+    const isAlive = tilesOwned > 0;
+    if (prev.isAlive !== isAlive) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.isAlive = isAlive;
+      prev.isAlive = isAlive;
     }
-    return diffPlayerUpdate(prev, full);
+
+    const isDisconnected = this._isDisconnected;
+    if (prev.isDisconnected !== isDisconnected) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.isDisconnected = isDisconnected;
+      prev.isDisconnected = isDisconnected;
+    }
+
+    const deathStats = this.mg.stats().getPlayerStats(this);
+    const killedBy = deathStats?.killedBy ?? null;
+    if (prev.killedBy !== killedBy) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.killedBy = killedBy;
+      prev.killedBy = killedBy;
+    }
+    const deathPosition = deathStats?.deathPosition ?? null;
+    if (prev.deathPosition !== deathPosition) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.deathPosition = deathPosition;
+      prev.deathPosition = deathPosition;
+    }
+
+    const isTraitor = this.isTraitor();
+    if (prev.isTraitor !== isTraitor) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.isTraitor = isTraitor;
+      prev.isTraitor = isTraitor;
+    }
+    const traitorRemainingTicks = this.getTraitorRemainingTicks();
+    if (prev.traitorRemainingTicks !== traitorRemainingTicks) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.traitorRemainingTicks = traitorRemainingTicks;
+      prev.traitorRemainingTicks = traitorRemainingTicks;
+    }
+
+    const inDoomsdayClock = this.inDoomsdayClock();
+    if (prev.inDoomsdayClock !== inDoomsdayClock) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.inDoomsdayClock = inDoomsdayClock;
+      prev.inDoomsdayClock = inDoomsdayClock;
+    }
+    if (prev.markedDoomsdayClockTick !== this.markedDoomsdayClockTick) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.markedDoomsdayClockTick = this.markedDoomsdayClockTick;
+      prev.markedDoomsdayClockTick = this.markedDoomsdayClockTick;
+    }
+    const isDecaying = this.isDecaying();
+    if (prev.isDecaying !== isDecaying) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.isDecaying = isDecaying;
+      prev.isDecaying = isDecaying;
+    }
+
+    const hasSpawned = this._spawnTile !== undefined;
+    if (prev.hasSpawned !== hasSpawned) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.hasSpawned = hasSpawned;
+      prev.hasSpawned = hasSpawned;
+    }
+    if (prev.spawnTile !== this._spawnTile) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.spawnTile = this._spawnTile;
+      prev.spawnTile = this._spawnTile;
+    }
+
+    if (prev.betrayals !== this._betrayalCount) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.betrayals = this._betrayalCount;
+      prev.betrayals = this._betrayalCount;
+    }
+    if (prev.lastDeleteUnitTick !== this.lastDeleteUnitTick) {
+      diff ??= { type: GameUpdateType.Player, id: pid };
+      diff.lastDeleteUnitTick = this.lastDeleteUnitTick;
+      prev.lastDeleteUnitTick = this.lastDeleteUnitTick;
+    }
+
+    // --- Alliances & Allies ---
+    const curAlliances = this._alliances;
+    const prevAlliances = prev.alliances!;
+    const prevAllies = prev.allies!;
+    if (curAlliances.length > 0 || prevAlliances.length > 0) {
+      const extensionCutoff =
+        this.mg.ticks() + this.mg.config().allianceExtensionPromptOffset();
+      let alliesEqual = curAlliances.length === prevAllies.length;
+      let alliancesEqual = curAlliances.length === prevAlliances.length;
+      if (alliesEqual) {
+        for (let i = 0; i < curAlliances.length; i++) {
+          if (curAlliances[i].other(this).smallID() !== prevAllies[i]) {
+            alliesEqual = false;
+            break;
+          }
+        }
+      }
+      if (alliancesEqual) {
+        for (let i = 0; i < curAlliances.length; i++) {
+          const a = curAlliances[i];
+          const pa = prevAlliances[i];
+          if (
+            a.id() !== pa.id ||
+            a.other(this).id() !== pa.other ||
+            a.createdAt() !== pa.createdAt ||
+            a.expiresAt() !== pa.expiresAt ||
+            a.expiresAt() <= extensionCutoff !== pa.hasExtensionRequest
+          ) {
+            alliancesEqual = false;
+            break;
+          }
+        }
+      }
+      if (!alliesEqual) {
+        const nextAllies =
+          curAlliances.length === 0
+            ? EMPTY_NUMBER_ARRAY
+            : new Array<number>(curAlliances.length);
+        for (let i = 0; i < curAlliances.length; i++) {
+          nextAllies[i] = curAlliances[i].other(this).smallID();
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.allies = nextAllies;
+        prev.allies = nextAllies;
+      }
+      if (!alliancesEqual) {
+        const nextViews =
+          curAlliances.length === 0
+            ? EMPTY_ALLIANCE_VIEWS
+            : new Array<AllianceView>(curAlliances.length);
+        for (let i = 0; i < curAlliances.length; i++) {
+          const a = curAlliances[i];
+          nextViews[i] = {
+            id: a.id(),
+            other: a.other(this).id(),
+            createdAt: a.createdAt(),
+            expiresAt: a.expiresAt(),
+            hasExtensionRequest: a.expiresAt() <= extensionCutoff,
+          };
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.alliances = nextViews;
+        prev.alliances = nextViews;
+      }
+    }
+
+    // --- Embargoes ---
+    const prevEmbargoes = prev.embargoes!;
+    if (this.embargoes.size > 0 || prevEmbargoes.size > 0) {
+      let embargoesEqual = this.embargoes.size === prevEmbargoes.size;
+      if (embargoesEqual) {
+        for (const id of this.embargoes.keys()) {
+          if (!prevEmbargoes.has(id.toString())) {
+            embargoesEqual = false;
+            break;
+          }
+        }
+      }
+      if (!embargoesEqual) {
+        let nextEmbargoes: Set<string>;
+        if (this.embargoes.size === 0) {
+          nextEmbargoes = EMPTY_EMBARGOES;
+        } else {
+          nextEmbargoes = new Set<string>();
+          for (const id of this.embargoes.keys()) {
+            nextEmbargoes.add(id.toString());
+          }
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.embargoes = nextEmbargoes;
+        prev.embargoes = nextEmbargoes;
+      }
+    }
+
+    // --- Targets ---
+    const prevTargets = prev.targets!;
+    if (this.targets_.length > 0 || prevTargets.length > 0) {
+      const now = this.mg.ticks();
+      const dur = this.mg.config().targetDuration();
+      let activeCount = 0;
+      let targetsEqual = true;
+      for (let i = 0; i < this.targets_.length; i++) {
+        const t = this.targets_[i];
+        if (now - t.tick < dur) {
+          if (
+            activeCount >= prevTargets.length ||
+            prevTargets[activeCount] !== t.target.smallID()
+          ) {
+            targetsEqual = false;
+          }
+          activeCount++;
+        }
+      }
+      if (activeCount !== prevTargets.length) targetsEqual = false;
+      if (!targetsEqual) {
+        let nextTargets: number[];
+        if (activeCount === 0) {
+          nextTargets = EMPTY_NUMBER_ARRAY;
+        } else {
+          nextTargets = new Array<number>(activeCount);
+          let w = 0;
+          for (let i = 0; i < this.targets_.length; i++) {
+            const t = this.targets_[i];
+            if (now - t.tick < dur) {
+              nextTargets[w++] = t.target.smallID();
+            }
+          }
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.targets = nextTargets;
+        prev.targets = nextTargets;
+      }
+    }
+
+    // --- Outgoing Alliance Requests ---
+    const allReqs = this.mg.allianceRequests;
+    const prevReqs = prev.outgoingAllianceRequests!;
+    if (allReqs.length > 0 || prevReqs.length > 0) {
+      let reqCount = 0;
+      let reqsEqual = true;
+      for (let i = 0; i < allReqs.length; i++) {
+        const ar = allReqs[i];
+        if (ar.requestor() === this) {
+          if (
+            reqCount >= prevReqs.length ||
+            prevReqs[reqCount] !== ar.recipient().id()
+          ) {
+            reqsEqual = false;
+          }
+          reqCount++;
+        }
+      }
+      if (reqCount !== prevReqs.length) reqsEqual = false;
+      if (!reqsEqual) {
+        let nextReqs: string[];
+        if (reqCount === 0) {
+          nextReqs = EMPTY_STRING_ARRAY;
+        } else {
+          nextReqs = new Array<string>(reqCount);
+          let w = 0;
+          for (let i = 0; i < allReqs.length; i++) {
+            const ar = allReqs[i];
+            if (ar.requestor() === this) {
+              nextReqs[w++] = ar.recipient().id();
+            }
+          }
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.outgoingAllianceRequests = nextReqs;
+        prev.outgoingAllianceRequests = nextReqs;
+      }
+    }
+
+    // --- Outgoing Emojis ---
+    const prevEmojis = prev.outgoingEmojis!;
+    if (this.outgoingEmojis_.length > 0 || prevEmojis.length > 0) {
+      const curEmojis =
+        this.outgoingEmojis_.length > 0 ? this.outgoingEmojis() : EMPTY_EMOJIS;
+      const nextEmojis = curEmojis.length > 0 ? curEmojis : EMPTY_EMOJIS;
+      let emojisEqual = nextEmojis.length === prevEmojis.length;
+      if (emojisEqual) {
+        for (let i = 0; i < nextEmojis.length; i++) {
+          const a = prevEmojis[i];
+          const b = nextEmojis[i];
+          if (
+            a.message !== b.message ||
+            a.senderID !== b.senderID ||
+            a.recipientID !== b.recipientID ||
+            a.createdAt !== b.createdAt
+          ) {
+            emojisEqual = false;
+            break;
+          }
+        }
+      }
+      if (!emojisEqual) {
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.outgoingEmojis = nextEmojis;
+        prev.outgoingEmojis = nextEmojis;
+      }
+    }
+
+    // --- Outgoing Attacks (membership vs packed troop deltas) ---
+    const curOut = this._outgoingAttacks;
+    const prevOut = prev.outgoingAttacks!;
+    if (curOut.length > 0 || prevOut.length > 0) {
+      let outSame = curOut.length === prevOut.length;
+      if (outSame) {
+        for (let i = 0; i < curOut.length; i++) {
+          const a = curOut[i];
+          const p = prevOut[i];
+          if (
+            a.attacker().smallID() !== p.attackerID ||
+            a.target().smallID() !== p.targetID ||
+            a.id() !== p.id ||
+            a.retreating() !== p.retreating
+          ) {
+            outSame = false;
+            break;
+          }
+        }
+      }
+      if (outSame) {
+        const lastTroops = this.lastOutgoingTroops;
+        for (let i = 0; i < curOut.length; i++) {
+          const t = curOut[i].troops();
+          if (lastTroops[i] !== t) {
+            lastTroops[i] = t;
+            if (attackTroopsOut !== undefined) {
+              attackTroopsOut.push(smallID, ATTACK_DELTA_OUTGOING, i, t);
+            }
+          }
+        }
+      } else {
+        let nextOut: AttackUpdate[];
+        if (curOut.length === 0) {
+          this.lastOutgoingTroops.length = 0;
+          nextOut = EMPTY_ATTACK_UPDATES;
+        } else {
+          nextOut = new Array<AttackUpdate>(curOut.length);
+          this.lastOutgoingTroops.length = curOut.length;
+          for (let i = 0; i < curOut.length; i++) {
+            const a = curOut[i];
+            const t = a.troops();
+            this.lastOutgoingTroops[i] = t;
+            nextOut[i] = {
+              attackerID: a.attacker().smallID(),
+              targetID: a.target().smallID(),
+              troops: t,
+              id: a.id(),
+              retreating: a.retreating(),
+            };
+          }
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.outgoingAttacks = nextOut;
+        prev.outgoingAttacks = nextOut;
+      }
+    }
+
+    // --- Incoming Attacks (membership vs packed troop deltas) ---
+    const curIn = this._incomingAttacks;
+    const prevIn = prev.incomingAttacks!;
+    if (curIn.length > 0 || prevIn.length > 0) {
+      let inCount = 0;
+      let inSame = true;
+      for (let i = 0; i < curIn.length; i++) {
+        const a = curIn[i];
+        if (!a.attacker().isAlive()) continue;
+        if (inCount >= prevIn.length) {
+          inSame = false;
+        } else if (inSame) {
+          const p = prevIn[inCount];
+          if (
+            a.attacker().smallID() !== p.attackerID ||
+            a.target().smallID() !== p.targetID ||
+            a.id() !== p.id ||
+            a.retreating() !== p.retreating
+          ) {
+            inSame = false;
+          }
+        }
+        inCount++;
+      }
+      if (inCount !== prevIn.length) inSame = false;
+
+      if (inSame) {
+        const lastTroops = this.lastIncomingTroops;
+        let k = 0;
+        for (let i = 0; i < curIn.length; i++) {
+          const a = curIn[i];
+          if (!a.attacker().isAlive()) continue;
+          const t = a.troops();
+          if (lastTroops[k] !== t) {
+            lastTroops[k] = t;
+            if (attackTroopsOut !== undefined) {
+              attackTroopsOut.push(smallID, ATTACK_DELTA_INCOMING, k, t);
+            }
+          }
+          k++;
+        }
+      } else {
+        let nextIn: AttackUpdate[];
+        if (inCount === 0) {
+          this.lastIncomingTroops.length = 0;
+          nextIn = EMPTY_ATTACK_UPDATES;
+        } else {
+          nextIn = new Array<AttackUpdate>(inCount);
+          this.lastIncomingTroops.length = inCount;
+          let k = 0;
+          for (let i = 0; i < curIn.length; i++) {
+            const a = curIn[i];
+            if (!a.attacker().isAlive()) continue;
+            const t = a.troops();
+            this.lastIncomingTroops[k] = t;
+            nextIn[k] = {
+              attackerID: a.attacker().smallID(),
+              targetID: a.target().smallID(),
+              troops: t,
+              id: a.id(),
+              retreating: a.retreating(),
+            };
+            k++;
+          }
+        }
+        diff ??= { type: GameUpdateType.Player, id: pid };
+        diff.incomingAttacks = nextIn;
+        prev.incomingAttacks = nextIn;
+      }
+    }
+
+    return diff;
   }
 
   private toFullUpdate(): PlayerUpdate {
@@ -503,69 +923,58 @@ export class PlayerImpl implements Player {
 
   nearby(): (Player | TerraNullius)[] {
     const ns: Set<Player | TerraNullius> = new Set();
+    const shoreNs: (Player | TerraNullius)[] = [];
     const map = this.mg.map();
     const smallID = this.smallID();
-    const visit = (neighbor: TileRef) => {
-      if (map.isLand(neighbor) && !map.isImpassable(neighbor)) {
-        const owner = map.ownerID(neighbor);
-        if (owner !== smallID) {
-          ns.add(
-            this.mg.playerBySmallID(owner) satisfies Player | TerraNullius,
-          );
+    const nbuf = NEIGHBOR_SCRATCH;
+    let shoreIdx = 0;
+
+    this._borderTiles.forEach((border) => {
+      const n = map.neighbors4(border, nbuf);
+      for (let i = 0; i < n; i++) {
+        const neighbor = nbuf[i];
+        if (map.isLand(neighbor) && !map.isImpassable(neighbor)) {
+          const owner = map.ownerID(neighbor);
+          if (owner !== smallID) {
+            ns.add(
+              this.mg.playerBySmallID(owner) satisfies Player | TerraNullius,
+            );
+          }
         }
       }
-    };
-    for (const border of this.borderTiles()) {
-      map.forEachNeighbor(border, visit);
-    }
-    for (const n of this.shoreReachableNeighbors()) {
-      ns.add(n);
+
+      // Samples every 10th shore border tile, checking the tile 5 steps away in
+      // each cardinal direction that immediately enters water (rivers <= 4 tiles).
+      if (map.isShore(border) && shoreIdx++ % 10 === 0) {
+        const bx = map.x(border);
+        const by = map.y(border);
+        for (let d = 0; d < 4; d++) {
+          const dx = SHORE_DIRECTIONS_DX[d];
+          const dy = SHORE_DIRECTIONS_DY[d];
+          const x1 = bx + dx;
+          const y1 = by + dy;
+          if (!map.isValidCoord(x1, y1) || !map.isWater(map.ref(x1, y1))) {
+            continue;
+          }
+          const nx = bx + dx * 5;
+          const ny = by + dy * 5;
+          if (!map.isValidCoord(nx, ny)) continue;
+          const tile = map.ref(nx, ny);
+          if (!map.isLand(tile) || map.isImpassable(tile)) continue;
+          const owner = map.ownerID(tile);
+          if (owner !== smallID) {
+            shoreNs.push(
+              this.mg.playerBySmallID(owner) satisfies Player | TerraNullius,
+            );
+          }
+        }
+      }
+    });
+
+    for (let i = 0; i < shoreNs.length; i++) {
+      ns.add(shoreNs[i]);
     }
     return Array.from(ns);
-  }
-
-  // Samples every 10th border tile for shore tiles, checks the tile 5 steps
-  // away in each cardinal direction that immediately enters water, to detect
-  // players separated by a small river (up to 4 water tiles wide)
-  private shoreReachableNeighbors(): Set<Player | TerraNullius> {
-    const ns: Set<Player | TerraNullius> = new Set();
-    const map = this.mg.map();
-
-    let shoreIdx = 0;
-    for (const border of this.borderTiles()) {
-      if (!map.isShore(border)) continue;
-      // Visit every 10th shore tile.
-      if (shoreIdx++ % 10 !== 0) continue;
-
-      const bx = map.x(border);
-      const by = map.y(border);
-
-      for (let d = 0; d < 4; d++) {
-        const dx = SHORE_DIRECTIONS_DX[d];
-        const dy = SHORE_DIRECTIONS_DY[d];
-        // Only follow directions that immediately enter water; land-adjacent
-        // directions are already covered by the direct neighbors() loop.
-        const x1 = bx + dx;
-        const y1 = by + dy;
-        if (!map.isValidCoord(x1, y1) || !map.isWater(map.ref(x1, y1)))
-          continue;
-
-        const nx = bx + dx * 5;
-        const ny = by + dy * 5;
-        if (!map.isValidCoord(nx, ny)) continue;
-        const tile = map.ref(nx, ny);
-        if (!map.isLand(tile)) continue;
-        if (map.isImpassable(tile)) continue;
-        const owner = map.ownerID(tile);
-        if (owner !== this.smallID()) {
-          ns.add(
-            this.mg.playerBySmallID(owner) satisfies Player | TerraNullius,
-          );
-        }
-      }
-    }
-
-    return ns;
   }
 
   isPlayer(): this is Player {

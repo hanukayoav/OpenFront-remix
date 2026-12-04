@@ -804,6 +804,7 @@ export interface Game extends GameMap {
     tile: TileRef,
     callback: (neighbor: TileRef) => void,
   ): void;
+  neighbors8(ref: TileRef, out: TileRef[]): number;
 
   // Player Management
   player(id: PlayerID): Player;

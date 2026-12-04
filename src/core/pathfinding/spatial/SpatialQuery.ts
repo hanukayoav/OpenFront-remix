@@ -125,11 +125,11 @@ export class SpatialQuery {
 
     // Water components adjacent to the attacker's own shoreline.
     const reachable = new Set<number>();
-    for (const t of attacker.borderTiles()) {
-      if (!gm.isShore(t) || !gm.isLand(t)) continue;
+    attacker.borderTiles().forEach((t) => {
+      if (!gm.isShore(t) || !gm.isLand(t)) return;
       const component = gm.getWaterComponent(t);
       if (component !== null) reachable.add(component);
-    }
+    });
     if (reachable.size === 0) return null;
 
     const isValidTile = (t: TileRef) => {
@@ -159,13 +159,16 @@ export class SpatialQuery {
       const targetComponent = gm.getWaterComponent(target);
       if (targetComponent === null) return null;
 
-      const isValidTile = (t: TileRef) => {
-        if (!gm.isShore(t) || !gm.isLand(t)) return false;
-        const tComponent = gm.getWaterComponent(t);
-        return tComponent === targetComponent;
-      };
-
-      const shores = Array.from(player.borderTiles()).filter(isValidTile);
+      const shores: TileRef[] = [];
+      player.borderTiles().forEach((t) => {
+        if (
+          gm.isShore(t) &&
+          gm.isLand(t) &&
+          gm.getWaterComponent(t) === targetComponent
+        ) {
+          shores.push(t);
+        }
+      });
       if (shores.length === 0) return null;
 
       const path = PathFinding.Water(gm).findPath(shores, target);

@@ -59,10 +59,10 @@ export class SharedWaterCache {
         const comp = game.getWaterComponent(neighbor);
         if (comp !== null) lakes.add(comp);
       };
-      for (const tile of player.borderTiles()) {
-        if (!game.isShore(tile)) continue;
+      player.borderTiles().forEach((tile) => {
+        if (!game.isShore(tile)) return;
         game.forEachNeighbor(tile, visit);
-      }
+      });
       playerToWater.set(player, { hasOcean, lakes });
 
       for (const c of lakes) {

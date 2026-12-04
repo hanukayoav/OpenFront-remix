@@ -78,40 +78,66 @@ export class TileSet implements ReadonlyTileSet {
   }
 
   add(value: TileRef): this {
-    if (this.has(value)) return this;
+    let table = this.table;
+    const dense = this.dense;
+    let mask = table.length - 1;
+    const h = TileSet.hash(value);
+    let slot = h & mask;
+    let firstDeleted = -1;
+    for (;;) {
+      const di = table[slot];
+      if (di === EMPTY) break;
+      if (di === DELETED) {
+        if (firstDeleted === -1) firstDeleted = slot;
+      } else if (dense[di] === value) {
+        return this;
+      }
+      slot = (slot + 1) & mask;
+    }
 
-    if (this.denseLen === this.dense.length) {
+    let needsReprobe = false;
+    if (this.denseLen === dense.length) {
       // Prefer reclaiming tombstones over growing, unless an iterator is
       // live (compaction shifts positions).
       if (this.iterDepth === 0 && this.denseLen - this.size_ >= this.size_) {
-        this.compact(this.dense.length);
+        this.compact(dense.length);
+        needsReprobe = true;
       } else {
-        const grown = new Uint32Array(this.dense.length * 2);
-        grown.set(this.dense);
+        const grown = new Uint32Array(dense.length * 2);
+        grown.set(dense);
         this.dense = grown;
       }
     }
     // Keep the table under ~75% occupied so probe chains stay short and
     // always hit an EMPTY slot.
-    if ((this.tableUsed + 1) * 4 > this.table.length * 3) {
+    if (
+      !needsReprobe &&
+      (this.tableUsed + (firstDeleted === -1 ? 1 : 0)) * 4 > table.length * 3
+    ) {
       this.rehash(
-        this.size_ * 4 > this.table.length
-          ? this.table.length * 2
-          : this.table.length, // mostly DELETED markers — same size, cleaned
+        this.size_ * 4 > table.length ? table.length * 2 : table.length, // mostly DELETED markers — same size, cleaned
       );
+      needsReprobe = true;
     }
 
     const di = this.denseLen++;
     this.dense[di] = value;
     this.size_++;
-    const table = this.table;
-    const mask = table.length - 1;
-    let slot = TileSet.hash(value) & mask;
-    while (table[slot] >= 0) {
-      slot = (slot + 1) & mask;
+    if (needsReprobe) {
+      table = this.table;
+      mask = table.length - 1;
+      slot = h & mask;
+      while (table[slot] >= 0) {
+        slot = (slot + 1) & mask;
+      }
+      if (table[slot] === EMPTY) this.tableUsed++;
+      table[slot] = di;
+    } else if (firstDeleted !== -1) {
+      table[firstDeleted] = di;
+    } else {
+      this.tableUsed++;
+      table[slot] = di;
     }
-    if (table[slot] === EMPTY) this.tableUsed++;
-    table[slot] = di;
     return this;
   }
 
@@ -165,16 +191,46 @@ export class TileSet implements ReadonlyTileSet {
     }
   }
 
-  *values(): IterableIterator<TileRef> {
-    this.iterDepth++;
-    try {
-      for (let i = 0; i < this.denseLen; i++) {
-        const v = this.dense[i];
-        if (v !== TOMBSTONE) yield v;
-      }
-    } finally {
-      this.iterDepth--;
-    }
+  values(): IterableIterator<TileRef> {
+    // Plain iterator object avoids generator frame allocations on hot
+    // iteration paths while matching generator iterDepth lifecycle (increment
+    // lazily on first next(), decrement on exhaustion or early return()).
+    let i = 0;
+    let started = false;
+    let finished = false;
+    const iterator: IterableIterator<TileRef> = {
+      [Symbol.iterator]() {
+        return iterator;
+      },
+      next: (): IteratorResult<TileRef> => {
+        if (finished) {
+          return { value: undefined, done: true };
+        }
+        if (!started) {
+          started = true;
+          this.iterDepth++;
+        }
+        while (i < this.denseLen) {
+          const v = this.dense[i++];
+          if (v !== TOMBSTONE) {
+            return { value: v, done: false };
+          }
+        }
+        finished = true;
+        this.iterDepth--;
+        return { value: undefined, done: true };
+      },
+      return: (): IteratorResult<TileRef> => {
+        if (!finished) {
+          finished = true;
+          if (started) {
+            this.iterDepth--;
+          }
+        }
+        return { value: undefined, done: true };
+      },
+    };
+    return iterator;
   }
 
   [Symbol.iterator](): IterableIterator<TileRef> {

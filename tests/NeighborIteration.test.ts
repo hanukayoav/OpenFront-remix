@@ -114,6 +114,14 @@ describe("Neighbor iteration", () => {
       game.ref(6, 1),
     ]);
   });
+
+  test("neighbors8 matches forEachNeighborWithDiag exactly (contents and order) for every tile", () => {
+    const nbuf8: TileRef[] = [0, 0, 0, 0, 0, 0, 0, 0];
+    game.forEachTile((tile) => {
+      const n = game.map().neighbors8(tile, nbuf8);
+      expect(nbuf8.slice(0, n)).toEqual(collectNeighborsWithDiag(tile));
+    });
+  });
 });
 
 describe("Conquer border invariants", () => {

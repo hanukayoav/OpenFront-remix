@@ -21,15 +21,12 @@ export class UnitGrid {
       );
   }
 
-  // Get grid coordinates from pixel coordinates
-  private getGridCoords(x: number, y: number): [number, number] {
-    return [Math.floor(x / this.cellSize), Math.floor(y / this.cellSize)];
-  }
-
   // Add a unit to the grid
   addUnit(unit: Unit | UnitView) {
     const tile = unit.tile();
-    const [gridX, gridY] = this.getGridCoords(this.gm.x(tile), this.gm.y(tile));
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(this.gm.x(tile) / cellSize);
+    const gridY = Math.floor(this.gm.y(tile) / cellSize);
 
     if (this.isValidCell(gridX, gridY)) {
       const unitSet = this.grid[gridY][gridX].get(unit.type());
@@ -51,7 +48,9 @@ export class UnitGrid {
   }
 
   removeUnitByTile(unit: Unit | UnitView, tile: TileRef) {
-    const [gridX, gridY] = this.getGridCoords(this.gm.x(tile), this.gm.y(tile));
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(this.gm.x(tile) / cellSize);
+    const gridY = Math.floor(this.gm.y(tile) / cellSize);
 
     if (this.isValidCell(gridX, gridY)) {
       const unitSet = this.grid[gridY][gridX].get(unit.type());
@@ -67,14 +66,11 @@ export class UnitGrid {
   updateUnitCell(unit: Unit | UnitView) {
     const newTile = unit.tile();
     const oldTile = unit.lastTile();
-    const [gridX, gridY] = this.getGridCoords(
-      this.gm.x(oldTile),
-      this.gm.y(oldTile),
-    );
-    const [newGridX, newGridY] = this.getGridCoords(
-      this.gm.x(newTile),
-      this.gm.y(newTile),
-    );
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(this.gm.x(oldTile) / cellSize);
+    const gridY = Math.floor(this.gm.y(oldTile) / cellSize);
+    const newGridX = Math.floor(this.gm.x(newTile) / cellSize);
+    const newGridY = Math.floor(this.gm.y(newTile) / cellSize);
     if (gridX !== newGridX || gridY !== newGridY) {
       this.removeUnitByTile(unit, oldTile);
       this.addUnit(unit);
@@ -90,46 +86,6 @@ export class UnitGrid {
     );
   }
 
-  // Compute the exact cells in range of tile
-  private getCellsInRange(tile: TileRef, range: number) {
-    const x = this.gm.x(tile);
-    const y = this.gm.y(tile);
-    const cellSize = this.cellSize;
-    const [gridX, gridY] = this.getGridCoords(x, y);
-    const startGridX = Math.max(
-      0,
-      gridX - Math.ceil((range - (x % cellSize)) / cellSize),
-    );
-    const endGridX = Math.min(
-      this.grid[0].length - 1,
-      gridX + Math.ceil((range - (cellSize - (x % cellSize))) / cellSize),
-    );
-    const startGridY = Math.max(
-      0,
-      gridY - Math.ceil((range - (y % cellSize)) / cellSize),
-    );
-    const endGridY = Math.min(
-      this.grid.length - 1,
-      gridY + Math.ceil((range - (cellSize - (y % cellSize))) / cellSize),
-    );
-
-    return { startGridX, endGridX, startGridY, endGridY };
-  }
-
-  private squaredDistanceFromTile(
-    unit: Unit | UnitView,
-    tile: TileRef,
-  ): number {
-    const x = this.gm.x(tile);
-    const y = this.gm.y(tile);
-    const tileX = this.gm.x(unit.tile());
-    const tileY = this.gm.y(unit.tile());
-    const dx = tileX - x;
-    const dy = tileY - y;
-    const distSquared = dx * dx + dy * dy;
-    return distSquared;
-  }
-
   // Get all units within range of a point
   // Returns [unit, distanceSquared] pairs for efficient filtering
   nearbyUnits(
@@ -143,18 +99,34 @@ export class UnitGrid {
     const gm = this.gm;
     const x = gm.x(tile);
     const y = gm.y(tile);
-    const { startGridX, endGridX, startGridY, endGridY } = this.getCellsInRange(
-      tile,
-      searchRange,
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(x / cellSize);
+    const gridY = Math.floor(y / cellSize);
+    const startGridX = Math.max(
+      0,
+      gridX - Math.ceil((searchRange - (x % cellSize)) / cellSize),
+    );
+    const endGridX = Math.min(
+      this.grid[0].length - 1,
+      gridX + Math.ceil((searchRange - (cellSize - (x % cellSize))) / cellSize),
+    );
+    const startGridY = Math.max(
+      0,
+      gridY - Math.ceil((searchRange - (y % cellSize)) / cellSize),
+    );
+    const endGridY = Math.min(
+      this.grid.length - 1,
+      gridY + Math.ceil((searchRange - (cellSize - (y % cellSize))) / cellSize),
     );
     const rangeSquared = searchRange * searchRange;
 
     if (Array.isArray(types)) {
       for (let cy = startGridY; cy <= endGridY; cy++) {
+        const row = this.grid[cy];
         for (let cx = startGridX; cx <= endGridX; cx++) {
-          const cell = this.grid[cy][cx];
-          for (const type of types) {
-            const unitSet = cell.get(type);
+          const cell = row[cx];
+          for (let ti = 0; ti < types.length; ti++) {
+            const unitSet = cell.get(types[ti]);
             if (unitSet === undefined) continue;
             for (const unit of unitSet) {
               if (!unit.isActive()) continue;
@@ -179,8 +151,9 @@ export class UnitGrid {
 
     const type = types;
     for (let cy = startGridY; cy <= endGridY; cy++) {
+      const row = this.grid[cy];
       for (let cx = startGridX; cx <= endGridX; cx++) {
-        const unitSet = this.grid[cy][cx].get(type as UnitType);
+        const unitSet = row[cx].get(type as UnitType);
         if (unitSet === undefined) continue;
         for (const unit of unitSet) {
           if (!unit.isActive()) continue;
@@ -201,28 +174,6 @@ export class UnitGrid {
     return nearby;
   }
 
-  private unitIsInRange(
-    unit: Unit | UnitView,
-    tile: TileRef,
-    rangeSquared: number,
-    playerId?: PlayerID,
-    includeUnderConstruction: boolean = false,
-  ): boolean {
-    if (!unit.isActive()) {
-      return false;
-    }
-    // Exclude units under construction by default (e.g., defense posts being built)
-    // But include them for spacing checks
-    if (!includeUnderConstruction && unit.isUnderConstruction()) {
-      return false;
-    }
-    if (playerId !== undefined && unit.owner().id() !== playerId) {
-      return false;
-    }
-    const distSquared = this.squaredDistanceFromTile(unit, tile);
-    return distSquared <= rangeSquared;
-  }
-
   // Return true if it finds an owned specific unit in range
   hasUnitNearby(
     tile: TileRef,
@@ -231,25 +182,44 @@ export class UnitGrid {
     playerId?: PlayerID,
     includeUnderConstruction: boolean = false,
   ): boolean {
-    const { startGridX, endGridX, startGridY, endGridY } = this.getCellsInRange(
-      tile,
-      searchRange,
+    const gm = this.gm;
+    const x = gm.x(tile);
+    const y = gm.y(tile);
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(x / cellSize);
+    const gridY = Math.floor(y / cellSize);
+    const startGridX = Math.max(
+      0,
+      gridX - Math.ceil((searchRange - (x % cellSize)) / cellSize),
+    );
+    const endGridX = Math.min(
+      this.grid[0].length - 1,
+      gridX + Math.ceil((searchRange - (cellSize - (x % cellSize))) / cellSize),
+    );
+    const startGridY = Math.max(
+      0,
+      gridY - Math.ceil((searchRange - (y % cellSize)) / cellSize),
+    );
+    const endGridY = Math.min(
+      this.grid.length - 1,
+      gridY + Math.ceil((searchRange - (cellSize - (y % cellSize))) / cellSize),
     );
     const rangeSquared = searchRange * searchRange;
     for (let cy = startGridY; cy <= endGridY; cy++) {
+      const row = this.grid[cy];
       for (let cx = startGridX; cx <= endGridX; cx++) {
-        const unitSet = this.grid[cy][cx].get(type);
+        const unitSet = row[cx].get(type);
         if (unitSet === undefined) continue;
         for (const unit of unitSet) {
-          if (
-            this.unitIsInRange(
-              unit,
-              tile,
-              rangeSquared,
-              playerId,
-              includeUnderConstruction,
-            )
-          ) {
+          if (!unit.isActive()) continue;
+          if (!includeUnderConstruction && unit.isUnderConstruction()) continue;
+          if (playerId !== undefined && unit.owner().id() !== playerId) {
+            continue;
+          }
+          const unitTile = unit.tile();
+          const dx = gm.x(unitTile) - x;
+          const dy = gm.y(unitTile) - y;
+          if (dx * dx + dy * dy <= rangeSquared) {
             return true;
           }
         }
@@ -267,29 +237,48 @@ export class UnitGrid {
     playerId?: PlayerID,
     includeUnderConstruction: boolean = false,
   ): boolean {
-    const { startGridX, endGridX, startGridY, endGridY } = this.getCellsInRange(
-      tile,
-      searchRange,
+    const gm = this.gm;
+    const x = gm.x(tile);
+    const y = gm.y(tile);
+    const cellSize = this.cellSize;
+    const gridX = Math.floor(x / cellSize);
+    const gridY = Math.floor(y / cellSize);
+    const startGridX = Math.max(
+      0,
+      gridX - Math.ceil((searchRange - (x % cellSize)) / cellSize),
+    );
+    const endGridX = Math.min(
+      this.grid[0].length - 1,
+      gridX + Math.ceil((searchRange - (cellSize - (x % cellSize))) / cellSize),
+    );
+    const startGridY = Math.max(
+      0,
+      gridY - Math.ceil((searchRange - (y % cellSize)) / cellSize),
+    );
+    const endGridY = Math.min(
+      this.grid.length - 1,
+      gridY + Math.ceil((searchRange - (cellSize - (y % cellSize))) / cellSize),
     );
     const rangeSquared = searchRange * searchRange;
     for (let cy = startGridY; cy <= endGridY; cy++) {
+      const row = this.grid[cy];
       for (let cx = startGridX; cx <= endGridX; cx++) {
-        for (const type of types) {
-          const unitSet = this.grid[cy][cx].get(type);
+        const cell = row[cx];
+        for (let ti = 0; ti < types.length; ti++) {
+          const unitSet = cell.get(types[ti]);
           if (unitSet === undefined) continue;
           for (const unit of unitSet) {
-            if (
-              !this.unitIsInRange(
-                unit,
-                tile,
-                rangeSquared,
-                playerId,
-                includeUnderConstruction,
-              )
-            ) {
+            if (!unit.isActive()) continue;
+            if (!includeUnderConstruction && unit.isUnderConstruction()) {
               continue;
             }
-            if (predicate(unit)) {
+            if (playerId !== undefined && unit.owner().id() !== playerId) {
+              continue;
+            }
+            const unitTile = unit.tile();
+            const dx = gm.x(unitTile) - x;
+            const dy = gm.y(unitTile) - y;
+            if (dx * dx + dy * dy <= rangeSquared && predicate(unit)) {
               return true;
             }
           }

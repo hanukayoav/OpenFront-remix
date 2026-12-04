@@ -1293,6 +1293,9 @@ export class GameView implements GameMap {
   ): void {
     this._map.forEachNeighborWithDiag(ref, callback);
   }
+  neighbors8(ref: TileRef, out: TileRef[]): number {
+    return this._map.neighbors8(ref, out);
+  }
   isWater(ref: TileRef): boolean {
     return this._map.isWater(ref);
   }

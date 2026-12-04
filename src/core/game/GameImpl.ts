@@ -541,7 +541,8 @@ export class GameImpl implements Game {
 
   drainPackedTileUpdates(): Uint32Array {
     const pairs = this.tileUpdatePairs;
-    const packed = Uint32Array.from(pairs);
+    const packed = new Uint32Array(pairs.length);
+    packed.set(pairs);
     pairs.length = 0;
     return packed;
   }
@@ -549,7 +550,8 @@ export class GameImpl implements Game {
   drainPackedPlayerUpdates(): Float64Array | null {
     const quads = this.playerStatsQuads;
     if (quads.length === 0) return null;
-    const packed = Float64Array.from(quads);
+    const packed = new Float64Array(quads.length);
+    packed.set(quads);
     quads.length = 0;
     return packed;
   }
@@ -557,7 +559,8 @@ export class GameImpl implements Game {
   drainPackedAttackUpdates(): Float64Array | null {
     const quads = this.attackTroopsQuads;
     if (quads.length === 0) return null;
-    const packed = Float64Array.from(quads);
+    const packed = new Float64Array(quads.length);
+    packed.set(quads);
     quads.length = 0;
     return packed;
   }
@@ -791,10 +794,11 @@ export class GameImpl implements Game {
   }
 
   private updateBorderStatus(t: TileRef): void {
-    if (!this._map.hasOwner(t)) {
+    const ownerID = this._map.ownerID(t);
+    if (ownerID === 0) {
       return;
     }
-    const owner = this.owner(t) as PlayerImpl;
+    const owner = this._playersBySmallID[ownerID - 1] as PlayerImpl;
     if (this._map.isBorder(t)) {
       owner._borderTiles.add(t);
     } else {
@@ -1189,6 +1193,9 @@ export class GameImpl implements Game {
   }
   neighbors4(ref: TileRef, out: TileRef[]): number {
     return this._map.neighbors4(ref, out);
+  }
+  neighbors8(ref: TileRef, out: TileRef[]): number {
+    return this._map.neighbors8(ref, out);
   }
   isWater(ref: TileRef): boolean {
     return this._map.isWater(ref);

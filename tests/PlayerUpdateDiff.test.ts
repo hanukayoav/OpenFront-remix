@@ -298,4 +298,37 @@ describe("Player update diffing (toUpdate)", () => {
     // And other players see no spurious changes.
     expect(bob.toUpdate()).toBeNull();
   });
+
+  test("subsequent toUpdate calls do not mutate the initial returned snapshot", () => {
+    const frankInfo = new PlayerInfo(
+      "frank",
+      PlayerType.Human,
+      "frank_client",
+      "frank_id",
+    );
+    game.addPlayer(frankInfo);
+    const frank = game.player("frank_id");
+
+    const initial = frank.toUpdate()!;
+    const initialGold = initial.gold;
+    const initialTraitor = initial.isTraitor;
+    const initialEmbargoes = initial.embargoes;
+
+    frank.addGold(500n);
+    frank.markTraitor();
+    frank.addEmbargo(bob, false);
+    const statsOut: number[] = [];
+    const diff = frank.toUpdate(statsOut);
+
+    expect(diff).not.toBeNull();
+    expect(diff!.isTraitor).toBe(true);
+    expect(diff!.embargoes).toEqual(new Set(["bob_id"]));
+    expect(statsOut.length).toBe(4);
+
+    // Initial snapshot returned to caller must remain untouched.
+    expect(initial.gold).toBe(initialGold);
+    expect(initial.isTraitor).toBe(initialTraitor);
+    expect(initial.embargoes).toBe(initialEmbargoes);
+    expect(frank.toUpdate()).toBeNull();
+  });
 });
