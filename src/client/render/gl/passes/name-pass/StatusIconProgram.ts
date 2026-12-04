@@ -159,8 +159,9 @@ export class StatusIconProgram {
     settings: RenderSettings,
     vao: WebGLVertexArrayObject,
     fadeOwnerID: number,
+    playerCount: number = this.maxPlayers,
   ): void {
-    if (!this.atlasReady) return;
+    if (!this.atlasReady || playerCount <= 0) return;
 
     const gl = this.gl;
     const ns = settings.name;
@@ -189,7 +190,7 @@ export class StatusIconProgram {
       gl.TRIANGLES,
       0,
       6,
-      this.maxPlayers * MAX_STATUS_ICONS,
+      Math.min(playerCount, this.maxPlayers) * MAX_STATUS_ICONS,
     );
   }
 

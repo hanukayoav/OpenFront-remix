@@ -149,8 +149,9 @@ export class IconProgram {
     settings: RenderSettings,
     vao: WebGLVertexArrayObject,
     fadeOwnerID: number,
+    playerCount: number = this.maxPlayers,
   ): void {
-    if (!this.emojiReady) return;
+    if (!this.emojiReady || playerCount <= 0) return;
 
     const gl = this.gl;
     const ns = settings.name;
@@ -178,7 +179,7 @@ export class IconProgram {
       gl.TRIANGLES,
       0,
       6,
-      this.maxPlayers * ICONS_PER_PLAYER,
+      Math.min(playerCount, this.maxPlayers) * ICONS_PER_PLAYER,
     );
   }
 

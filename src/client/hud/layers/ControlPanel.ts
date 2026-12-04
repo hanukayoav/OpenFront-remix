@@ -71,11 +71,12 @@ export class ControlPanel extends LitElement implements Controller {
   private _borderTilesPromise: Promise<void> | null = null;
   // Track last attack tick per target player (for 15-second threshold)
   private _lastAttackTickByTarget: Map<number, number> = new Map();
+  private readonly userSettings = new UserSettings();
   private static readonly BORDER_REFRESH_INTERVAL = 10; // recompute every 1s
   private static readonly ATTACK_THRESHOLD_TICKS = 15 * 10; // 15 seconds
 
   init() {
-    this.attackRatio = new UserSettings().attackRatio();
+    this.attackRatio = this.userSettings.attackRatio();
     this.uiState.attackRatio = this.attackRatio;
     this.eventBus.on(AttackRatioEvent, (event) => {
       let newAttackRatio = this.attackRatio + event.attackRatio / 100;
@@ -121,7 +122,7 @@ export class ControlPanel extends LitElement implements Controller {
       .reduce((a, b) => a + b, 0);
     this.troopRate = config.troopIncreaseRate(player) * 10;
 
-    const helpEnabled = new UserSettings().helpMessages();
+    const helpEnabled = this.userSettings.helpMessages();
 
     // Don't target veteran players
     if (helpEnabled && getGamesPlayed() < 20) {

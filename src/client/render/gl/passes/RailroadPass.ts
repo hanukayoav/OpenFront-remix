@@ -115,6 +115,7 @@ export class RailroadPass {
    */
   private liveRailroadRef: Uint8Array | null = null;
   private railroadDirty = false;
+  private hasRailroads = false;
 
   /**
    * Current ghost overlay content, sparse: tile ref → texel value (1-6 =
@@ -227,6 +228,14 @@ export class RailroadPass {
   uploadRailroadState(railroadState: Uint8Array): void {
     this.liveRailroadRef = railroadState;
     this.railroadDirty = true;
+    let any = false;
+    for (let i = 0; i < railroadState.length; i++) {
+      if (railroadState[i] !== 0) {
+        any = true;
+        break;
+      }
+    }
+    this.hasRailroads = any;
   }
 
   setLocalPlayer(smallID: number): void {
@@ -332,6 +341,14 @@ export class RailroadPass {
     // can't grow unboundedly while the player previews at low zoom.
     this.flushGhostOps();
 
+    if (
+      !this.hasRailroads &&
+      this.ghostTiles.size === 0 &&
+      !this.railroadDirty
+    ) {
+      return;
+    }
+
     // Fade out as zoom drops below railMinZoom; fully invisible at railMinZoom - railFadeRange
     const fadeRange = Math.max(rs.railFadeRange, 0);
     const fadeStart = rs.railMinZoom - fadeRange;
@@ -359,6 +376,10 @@ export class RailroadPass {
         this.liveRailroadRef,
       );
       this.railroadDirty = false;
+    }
+
+    if (!this.hasRailroads && this.ghostTiles.size === 0) {
+      return;
     }
 
     gl.useProgram(this.program);
@@ -461,6 +482,7 @@ export class RailroadPass {
   dispose(): void {
     const gl = this.gl;
     gl.deleteProgram(this.program);
+    gl.deleteVertexArray(this.vao);
     gl.deleteTexture(this.railroadTex);
     gl.deleteTexture(this.ghostRailTex);
     gl.deleteTexture(this.terrainTex);

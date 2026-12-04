@@ -14,6 +14,9 @@ import { TILE_DEFINES } from "../utils/TileCodec";
 
 import overlayVertSrc from "../shaders/map-overlay/overlay.vert.glsl?raw";
 import trailFragSrc from "../shaders/map-overlay/trail.frag.glsl?raw";
+import { TileScatterPass } from "./TileScatterPass";
+
+const MAX_TRAIL_SCATTER_PATCHES = 16384;
 
 export class TrailPass {
   private gl: WebGL2RenderingContext;
@@ -39,6 +42,8 @@ export class TrailPass {
   private readonly startTime = performance.now();
 
   private trailsDirty = false;
+  private fullUploadPending = false;
+  private activeTileCount = 0;
 
   /**
    * Reference to the caller-owned trail state (R16UI: 0=none, owner in bits
@@ -48,9 +53,12 @@ export class TrailPass {
    */
   private liveTrailRef: Uint16Array | null = null;
 
-  /** Dirty row range for partial trail upload. Infinity/-1 = full upload. */
+  /** Dirty row range fallback for callers that don't supply dirtyTiles. */
   private dirtyRowMin = Infinity;
   private dirtyRowMax = -1;
+
+  /** GPU scatter pass for per-tile trail writes (constant cost regardless of map row span). */
+  private scatter: TileScatterPass;
 
   constructor(
     gl: WebGL2RenderingContext,
@@ -91,6 +99,7 @@ export class TrailPass {
     gl.uniform1i(gl.getUniformLocation(this.program, "uEffect"), 3);
 
     this.vao = createMapQuad(gl, mapW, mapH);
+    this.scatter = new TileScatterPass(gl, mapW, mapH, trailTex);
   }
 
   setAltView(active: boolean): void {
@@ -107,25 +116,59 @@ export class TrailPass {
   /** Live-game path: reference the game's own trail array directly. */
   setLiveRef(trailState: Uint16Array): void {
     this.liveTrailRef = trailState;
+    let count = 0;
+    for (let i = 0; i < trailState.length; i++) {
+      if (trailState[i] !== 0) count++;
+    }
+    this.activeTileCount = count;
+    this.scatter.clear();
+    this.fullUploadPending = true;
+    this.dirtyRowMin = Infinity;
+    this.dirtyRowMax = -1;
     this.trailsDirty = true;
   }
 
-  /** Live trail delta: update live ref + accept dirty row range from TrailManager. */
+  /** Live trail delta: queue per-tile scatter patches (or fall back to dirty rows). */
   applyLiveDelta(
     trailState: Uint16Array,
     dirtyRowMin: number,
     dirtyRowMax: number,
+    dirtyTiles?: readonly number[],
+    activeTileCount?: number,
   ): void {
     this.liveTrailRef = trailState;
+    this.activeTileCount = activeTileCount ?? 1;
+
+    if (dirtyTiles !== undefined) {
+      if (dirtyTiles.length === 0) return;
+      if (!this.fullUploadPending) {
+        if (
+          this.scatter.count + dirtyTiles.length >
+          MAX_TRAIL_SCATTER_PATCHES
+        ) {
+          this.fullUploadPending = true;
+          this.scatter.clear();
+        } else {
+          const w = this.mapW;
+          for (let i = 0; i < dirtyTiles.length; i++) {
+            const ref = dirtyTiles[i];
+            const x = ref % w;
+            const y = (ref - x) / w;
+            this.scatter.push(x, y, trailState[ref]);
+          }
+        }
+      }
+      this.trailsDirty = true;
+      return;
+    }
+
     if (dirtyRowMax >= 0) {
-      const isFullUploadPending = this.trailsDirty && this.dirtyRowMax < 0;
-      // If a full upload is already pending, don't narrow the bounds to the delta
-      if (!isFullUploadPending) {
+      if (!this.fullUploadPending) {
         this.dirtyRowMin = Math.min(this.dirtyRowMin, dirtyRowMin);
         this.dirtyRowMax = Math.max(this.dirtyRowMax, dirtyRowMax);
       }
+      this.trailsDirty = true;
     }
-    this.trailsDirty = true;
   }
 
   /** Flush trail texture to GPU. Called once per render frame in uploadTextures. */
@@ -133,12 +176,30 @@ export class TrailPass {
     if (!this.trailsDirty) return;
     const src = this.liveTrailRef;
     if (src === null) return; // dirty is only ever set alongside the ref
-    const gl = this.gl;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.trailTex);
 
-    if (this.dirtyRowMax >= 0) {
-      // Partial upload — only dirty rows
+    if (this.fullUploadPending) {
+      const gl = this.gl;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.trailTex);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        this.mapW,
+        this.mapH,
+        gl.RED_INTEGER,
+        gl.UNSIGNED_SHORT,
+        src,
+      );
+      this.scatter.clear();
+      this.fullUploadPending = false;
+    } else if (this.scatter.count > 0) {
+      this.scatter.flush();
+    } else if (this.dirtyRowMax >= 0) {
+      const gl = this.gl;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.trailTex);
       const minRow = this.dirtyRowMin;
       const rowCount = this.dirtyRowMax - minRow + 1;
       const offset = minRow * this.mapW;
@@ -153,19 +214,6 @@ export class TrailPass {
         gl.UNSIGNED_SHORT,
         src.subarray(offset, offset + rowCount * this.mapW),
       );
-    } else {
-      // Full upload (first tick, seek, replay, etc.)
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        this.mapW,
-        this.mapH,
-        gl.RED_INTEGER,
-        gl.UNSIGNED_SHORT,
-        src,
-      );
     }
 
     this.dirtyRowMin = Infinity;
@@ -175,8 +223,28 @@ export class TrailPass {
 
   /** Draw trail overlay. Blending must be enabled by caller. */
   draw(cameraMatrix: Float32Array): void {
-    this.flushTexture();
+    if (this.activeTileCount === 0 && !this.trailsDirty) return;
     const gl = this.gl;
+    if (this.trailsDirty) {
+      // Defensive fallback if draw() was called without uploadTextures() first:
+      // scatter.flush() alters FBO/viewport/blend, so restore them if used.
+      const usesScatter = !this.fullUploadPending && this.scatter.count > 0;
+      const prevViewport = usesScatter
+        ? (gl.getParameter(gl.VIEWPORT) as Int32Array)
+        : null;
+      this.flushTexture();
+      if (prevViewport) {
+        gl.viewport(
+          prevViewport[0],
+          prevViewport[1],
+          prevViewport[2],
+          prevViewport[3],
+        );
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      }
+    }
+    if (this.activeTileCount === 0) return;
 
     gl.useProgram(this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
@@ -204,5 +272,6 @@ export class TrailPass {
     const gl = this.gl;
     gl.deleteProgram(this.program);
     gl.deleteVertexArray(this.vao);
+    this.scatter.dispose();
   }
 }

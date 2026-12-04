@@ -101,6 +101,13 @@ export class AttacksDisplay extends LitElement implements Controller {
         this.incomingBoatIDs.delete(unitID);
       }
     }
+    const hadVisibleEntries =
+      this.incomingBoats.length > 0 ||
+      this.incomingAttacks.length > 0 ||
+      this.outgoingAttacks.length > 0 ||
+      this.outgoingLandAttacks.length > 0 ||
+      this.outgoingBoats.length > 0;
+
     this.incomingBoats = resolvedIncomingBoats;
 
     this.incomingAttacks = myPlayer.incomingAttacks().filter((a) => {
@@ -120,7 +127,16 @@ export class AttacksDisplay extends LitElement implements Controller {
       .units()
       .filter((u) => u.type() === UnitType.TransportShip);
 
-    this.requestUpdate();
+    const hasVisibleEntries =
+      this.incomingBoats.length > 0 ||
+      this.incomingAttacks.length > 0 ||
+      this.outgoingAttacks.length > 0 ||
+      this.outgoingLandAttacks.length > 0 ||
+      this.outgoingBoats.length > 0;
+
+    if (hadVisibleEntries || hasVisibleEntries) {
+      this.requestUpdate();
+    }
   }
 
   private renderButton(options: {

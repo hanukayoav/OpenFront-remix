@@ -56,6 +56,15 @@ export class BorderComputePass {
    */
   private globalDirty = true;
 
+  // Deferred relation-texture upload — coalesces multiple worker ticks into
+  // a single GPU texSubImage2D in draw() and avoids synchronous GL stalls in
+  // handleWorkerMessage.
+  private pendingRelationsData: Uint8Array | null = null;
+  private pendingRelationsSize = 0;
+  private pendingRelationsRows = 0;
+  private relationsDirty = false;
+  private lastUploadedRelationRows = 0;
+
   /** Incremental per-tile recompute. Used between full recomputes. */
   private scatter!: BorderScatterPass;
 
@@ -155,13 +164,36 @@ export class BorderComputePass {
   }
 
   /**
-   * Upload a relationship matrix (R8UI, size × size).
-   * Values: 0 = neutral, 1 = friendly, 2 = embargo.
+   * Queue a relationship matrix (R8UI, size × size) for GPU upload on the next
+   * draw(). Values: 0 = neutral, 1 = friendly, 2 = embargo.
    * Indexed by [ownerA, ownerB]. Size must be ≤ RELATION_TEX_SIZE.
    */
-  updateRelations(data: Uint8Array, size: number): void {
-    const gl = this.gl;
+  updateRelations(data: Uint8Array, size: number, activeRows?: number): void {
     const s = Math.min(size, RELATION_TEX_SIZE);
+    const rows =
+      activeRows !== undefined ? Math.min(Math.max(activeRows, 0), s) : s;
+    this.pendingRelationsData = data;
+    this.pendingRelationsSize = s;
+    this.pendingRelationsRows = rows;
+    this.relationsDirty = true;
+    this.globalDirty = true;
+  }
+
+  /** Flush queued relation texture upload to GPU once per render frame. */
+  private flushRelationsTexture(): void {
+    if (!this.relationsDirty || this.pendingRelationsData === null) return;
+    this.relationsDirty = false;
+    const s = this.pendingRelationsSize;
+    if (s <= 0) return;
+    const rowsToUpload = Math.min(
+      s,
+      Math.max(this.pendingRelationsRows, this.lastUploadedRelationRows),
+    );
+    this.lastUploadedRelationRows = this.pendingRelationsRows;
+    if (rowsToUpload <= 0) return;
+
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.relationTex);
     gl.texSubImage2D(
       gl.TEXTURE_2D,
@@ -169,12 +201,13 @@ export class BorderComputePass {
       0,
       0,
       s,
-      s,
+      rowsToUpload,
       gl.RED_INTEGER,
       gl.UNSIGNED_BYTE,
-      data,
+      rowsToUpload === s
+        ? this.pendingRelationsData
+        : this.pendingRelationsData.subarray(0, rowsToUpload * s),
     );
-    this.globalDirty = true;
   }
 
   /**
@@ -222,6 +255,7 @@ export class BorderComputePass {
    * Caller must restore both framebuffer and viewport before subsequent draws.
    */
   draw(): void {
+    this.flushRelationsTexture();
     if (this.globalDirty) {
       this.globalDirty = false;
       this.scatter.clear(); // full recompute supersedes any queued patches

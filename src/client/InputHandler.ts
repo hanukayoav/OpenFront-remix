@@ -555,64 +555,6 @@ export class InputHandler {
     });
     this.pointers.clear();
 
-    this.moveInterval = setInterval(() => {
-      if (isBlockingInGameModalOpen()) {
-        this.clearBlockedModalInputState();
-        return;
-      }
-
-      let deltaX = 0;
-      let deltaY = 0;
-
-      // Skip if shift is held down
-      if (this.activeKeys.has(this.keybinds.shiftKey)) {
-        return;
-      }
-
-      if (
-        this.activeKeys.has(this.keybinds.moveUp) ||
-        this.activeKeys.has("ArrowUp")
-      )
-        deltaY += this.PAN_SPEED;
-      if (
-        this.activeKeys.has(this.keybinds.moveDown) ||
-        this.activeKeys.has("ArrowDown")
-      )
-        deltaY -= this.PAN_SPEED;
-      if (
-        this.activeKeys.has(this.keybinds.moveLeft) ||
-        this.activeKeys.has("ArrowLeft")
-      )
-        deltaX += this.PAN_SPEED;
-      if (
-        this.activeKeys.has(this.keybinds.moveRight) ||
-        this.activeKeys.has("ArrowRight")
-      )
-        deltaX -= this.PAN_SPEED;
-
-      if (deltaX || deltaY) {
-        this.eventBus.emit(new DragEvent(deltaX, deltaY));
-      }
-
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-
-      if (
-        this.activeKeys.has(this.keybinds.zoomOut) ||
-        this.activeKeys.has("Minus") ||
-        this.activeKeys.has("NumpadSubtract")
-      ) {
-        this.eventBus.emit(new ZoomEvent(cx, cy, this.ZOOM_SPEED));
-      }
-      if (
-        this.activeKeys.has(this.keybinds.zoomIn) ||
-        this.activeKeys.has("Equal") ||
-        this.activeKeys.has("NumpadAdd")
-      ) {
-        this.eventBus.emit(new ZoomEvent(cx, cy, -this.ZOOM_SPEED));
-      }
-    }, 1);
-
     this.addDomListener(window, "keydown", ((e: KeyboardEvent) => {
       if (isBlockingInGameModalOpen()) {
         this.clearBlockedModalInputState();
@@ -636,6 +578,7 @@ export class InputHandler {
         if (!this.alternateView) {
           this.alternateView = true;
           this.eventBus.emit(new AlternateViewEvent(true));
+          this.syncMoveInterval();
         }
       }
 
@@ -731,6 +674,7 @@ export class InputHandler {
         ].includes(e.code)
       ) {
         this.activeKeys.add(e.code);
+        this.syncMoveInterval();
       }
 
       // Shift = warship box selection mode.
@@ -759,6 +703,7 @@ export class InputHandler {
         ) {
           this.releaseAlternateView();
         }
+        this.syncMoveInterval();
         return;
       }
 
@@ -803,6 +748,7 @@ export class InputHandler {
         }
       }
       this.activeKeys.delete(e.code);
+      this.syncMoveInterval();
 
       // Reset crosshair when Shift is released (unless selection box or multi-selection still active)
       if (
@@ -1294,15 +1240,89 @@ export class InputHandler {
     return false;
   }
 
+  private syncMoveInterval(): void {
+    const shouldRun = this.activeKeys.size > 0 || this.alternateView;
+    if (shouldRun) {
+      this.moveInterval ??= setInterval(() => this.onMoveIntervalTick(), 1);
+    } else if (this.moveInterval !== null) {
+      clearInterval(this.moveInterval);
+      this.moveInterval = null;
+    }
+  }
+
+  private onMoveIntervalTick(): void {
+    if (isBlockingInGameModalOpen()) {
+      this.clearBlockedModalInputState();
+      return;
+    }
+
+    if (this.activeKeys.size === 0) {
+      return;
+    }
+
+    let deltaX = 0;
+    let deltaY = 0;
+
+    // Skip if shift is held down
+    if (this.activeKeys.has(this.keybinds.shiftKey)) {
+      return;
+    }
+
+    if (
+      this.activeKeys.has(this.keybinds.moveUp) ||
+      this.activeKeys.has("ArrowUp")
+    )
+      deltaY += this.PAN_SPEED;
+    if (
+      this.activeKeys.has(this.keybinds.moveDown) ||
+      this.activeKeys.has("ArrowDown")
+    )
+      deltaY -= this.PAN_SPEED;
+    if (
+      this.activeKeys.has(this.keybinds.moveLeft) ||
+      this.activeKeys.has("ArrowLeft")
+    )
+      deltaX += this.PAN_SPEED;
+    if (
+      this.activeKeys.has(this.keybinds.moveRight) ||
+      this.activeKeys.has("ArrowRight")
+    )
+      deltaX -= this.PAN_SPEED;
+
+    if (deltaX || deltaY) {
+      this.eventBus.emit(new DragEvent(deltaX, deltaY));
+    }
+
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+
+    if (
+      this.activeKeys.has(this.keybinds.zoomOut) ||
+      this.activeKeys.has("Minus") ||
+      this.activeKeys.has("NumpadSubtract")
+    ) {
+      this.eventBus.emit(new ZoomEvent(cx, cy, this.ZOOM_SPEED));
+    }
+    if (
+      this.activeKeys.has(this.keybinds.zoomIn) ||
+      this.activeKeys.has("Equal") ||
+      this.activeKeys.has("NumpadAdd")
+    ) {
+      this.eventBus.emit(new ZoomEvent(cx, cy, -this.ZOOM_SPEED));
+    }
+  }
+
   private releaseAlternateView(): void {
     if (!this.alternateView) return;
     this.alternateView = false;
     this.eventBus.emit(new AlternateViewEvent(false));
+    this.syncMoveInterval();
   }
 
   private clearBlockedModalInputState(): void {
     this.activeKeys.clear();
     this.releaseAlternateView();
+    this.syncMoveInterval();
   }
 
   destroy() {

@@ -7,10 +7,13 @@ const RELATION_EMBARGO = 2;
 
 /** Reusable matrix buffer — one allocation, rewritten each frame. */
 const matrix = new Uint8Array(RELATION_SIZE * RELATION_SIZE);
+let lastDirtyRows = 0;
 
 export interface RelationMatrixResult {
   matrix: Uint8Array;
   size: number;
+  /** Number of leading rows (0..maxSmallID) populated; rows >= activeRows are 0. */
+  activeRows: number;
 }
 
 /**
@@ -24,7 +27,22 @@ export function buildRelationMatrix(
   players: ReadonlyMap<number, PlayerState>,
   teams?: ReadonlyMap<number, string>,
 ): RelationMatrixResult {
-  matrix.fill(RELATION_NEUTRAL);
+  let maxSmallID = 0;
+  for (const ps of players.values()) {
+    const sid = ps.smallID;
+    if (sid > maxSmallID && sid < RELATION_SIZE) maxSmallID = sid;
+  }
+  if (teams && teams.size > 0) {
+    for (const sid of teams.keys()) {
+      if (sid > maxSmallID && sid < RELATION_SIZE) maxSmallID = sid;
+    }
+  }
+  const activeRows = Math.min(maxSmallID + 1, RELATION_SIZE);
+  const rowsToClear = Math.max(activeRows, lastDirtyRows);
+  if (rowsToClear > 0) {
+    matrix.fill(RELATION_NEUTRAL, 0, rowsToClear * RELATION_SIZE);
+  }
+  lastDirtyRows = activeRows;
 
   // Teammates — mark same-team pairs as friendly (before embargoes, which override)
   if (teams && teams.size > 0) {
@@ -76,7 +94,7 @@ export function buildRelationMatrix(
     }
   }
 
-  return { matrix, size: RELATION_SIZE };
+  return { matrix, size: RELATION_SIZE, activeRows };
 }
 
 /** Build a smallID→team map from a player list. Skips players with no team. */

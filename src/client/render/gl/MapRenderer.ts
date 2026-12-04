@@ -188,8 +188,16 @@ export class MapRenderer {
     trailState: Uint16Array,
     dirtyRowMin: number,
     dirtyRowMax: number,
+    dirtyTiles?: readonly number[],
+    activeTileCount?: number,
   ): void {
-    this.renderer?.uploadLiveTrailDelta(trailState, dirtyRowMin, dirtyRowMax);
+    this.renderer?.uploadLiveTrailDelta(
+      trailState,
+      dirtyRowMin,
+      dirtyRowMax,
+      dirtyTiles,
+      activeTileCount,
+    );
   }
   /** Upload full tile + trail state without resetting bloom (for live play). */
   uploadTileAndTrailState(
@@ -241,8 +249,8 @@ export class MapRenderer {
   refreshNames(displayNames: Map<string, string>): void {
     this.renderer?.refreshNames(displayNames);
   }
-  updateRelations(data: Uint8Array, size: number): void {
-    this.renderer?.updateRelations(data, size);
+  updateRelations(data: Uint8Array, size: number, activeRows?: number): void {
+    this.renderer?.updateRelations(data, size, activeRows);
   }
   updateStructures(units: Map<number, UnitState>): void {
     this.renderer?.updateStructures(units);
