@@ -185,4 +185,9 @@ export class MainRadialMenu implements Controller {
       this.playerPanel.hide();
     }
   }
+
+  destroy() {
+    this.radialMenu.destroy();
+    this.clickedTile = null;
+  }
 }

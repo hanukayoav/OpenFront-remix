@@ -94,6 +94,9 @@ export class ActionableEvents extends LitElement implements Controller {
     this._isVisible = false;
     this.events = [];
     this.alliancesCheckedAt.clear();
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
     this.requestUpdate();
   }
 

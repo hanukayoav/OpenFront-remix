@@ -246,6 +246,14 @@ export class AlertFrame extends LitElement implements Controller {
     this.requestUpdate();
   }
 
+  public destroy() {
+    this.dismissAlert();
+    this.seenAttackIds.clear();
+    this.outgoingAttackTicks.clear();
+    this.lastAlertTick = -1;
+    this.game = undefined as unknown as GameView;
+  }
+
   render() {
     if (!this.isActive) {
       return html``;

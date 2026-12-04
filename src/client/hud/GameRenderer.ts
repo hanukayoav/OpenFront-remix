@@ -338,6 +338,8 @@ export function createRenderer(
     settingsModal,
     graphicsSettingsModal,
     playerPanel,
+    emojiTable,
+    chatModal,
     headsUpMessage,
     multiTabModal,
     inGamePromo,
@@ -421,8 +423,10 @@ export class GameRenderer {
       window.removeEventListener("resize", this.onResize);
       this.onResize = null;
     }
+    this.transformHandler?.destroy?.();
     if (this.layers) {
       for (const layer of this.layers) {
+        if (!layer) continue;
         if (
           "destroy" in layer &&
           typeof (layer as { destroy?: () => void }).destroy === "function"
@@ -435,6 +439,7 @@ export class GameRenderer {
           (layer as { dispose: () => void }).dispose();
         }
       }
+      this.layers = [];
     }
     this.layerTickState.clear();
   }

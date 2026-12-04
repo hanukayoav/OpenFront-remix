@@ -283,6 +283,8 @@ export class WinModal extends LitElement implements Controller {
   destroy() {
     this.hide();
     this.hasShownDeathModal = false;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
   }
 
   private _handleExit() {

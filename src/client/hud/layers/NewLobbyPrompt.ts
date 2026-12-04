@@ -78,6 +78,14 @@ export class NewLobbyPrompt extends LitElement implements Controller {
     this.requestUpdate();
   }
 
+  destroy() {
+    this.isVisible = false;
+    this.gameID = null;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.requestUpdate();
+  }
+
   render() {
     if (!this.isVisible) {
       return html``;

@@ -177,6 +177,9 @@ export class EventsDisplay extends LitElement implements Controller {
     this.active = false;
     this._isVisible = false;
     this.events = [];
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
     this.requestUpdate();
   }
 

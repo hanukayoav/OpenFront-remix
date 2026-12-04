@@ -116,6 +116,14 @@ export class SettingsModal extends LitElement implements Controller {
     super.disconnectedCallback();
   }
 
+  public destroy(): void {
+    this.isVisible = false;
+    deactivateModal(this.modalToken);
+    this.previouslyFocusedElement = null;
+    this.eventBus = undefined as unknown as EventBus;
+    this.requestUpdate();
+  }
+
   private handleOutsideClick = (event: MouseEvent) => {
     if (
       this.isVisible &&

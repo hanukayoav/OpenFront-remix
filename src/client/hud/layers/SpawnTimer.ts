@@ -46,6 +46,9 @@ export class SpawnTimer extends LitElement implements Controller {
     this._barVisible = false;
     this.ratios = [];
     this.colors = [];
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.transformHandler = undefined as unknown as TransformHandler;
     this.requestUpdate();
   }
 

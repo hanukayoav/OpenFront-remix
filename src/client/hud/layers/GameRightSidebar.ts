@@ -120,6 +120,8 @@ export class GameRightSidebar extends LitElement implements Controller {
     this.immunityBarVisible = false;
     this.isLobbyCreator = false;
     this.hasShownOneMinuteWarning = false;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
     this.requestUpdate();
   }
 
@@ -318,7 +320,7 @@ export class GameRightSidebar extends LitElement implements Controller {
   }
 
   render() {
-    if (this.game === undefined) return html``;
+    if (this.game === undefined) return html`<aside class="hidden"></aside>`;
 
     const maxTimerValue = this.game.config().gameConfig().maxTimerValue;
     const isEndTimerActive =

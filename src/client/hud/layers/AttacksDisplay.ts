@@ -58,6 +58,10 @@ export class AttacksDisplay extends LitElement implements Controller {
     this.outgoingBoats = [];
     this.incomingBoats = [];
     this.incomingBoatIDs.clear();
+    this.spriteDataURLCache.clear();
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
     this.requestUpdate();
   }
 

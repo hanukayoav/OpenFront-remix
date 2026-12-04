@@ -170,6 +170,10 @@ export class BuildMenu extends LitElement implements Controller {
     this._hidden = true;
     this.playerBuildables = null;
     this.filteredBuildTable = buildTable;
+    this.game = undefined as unknown as GameView;
+    this.eventBus = undefined as unknown as EventBus;
+    this.uiState = undefined as unknown as UIState;
+    this.transformHandler = undefined as unknown as TransformHandler;
     this.requestUpdate();
   }
 

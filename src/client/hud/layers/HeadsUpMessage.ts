@@ -98,6 +98,7 @@ export class HeadsUpMessage extends LitElement implements Controller {
     this.isImmunityActive = false;
     this.isCatchingUp = false;
     this.catchingUpTicks = 0;
+    this.game = undefined as unknown as GameView;
     this.requestUpdate();
   }
 

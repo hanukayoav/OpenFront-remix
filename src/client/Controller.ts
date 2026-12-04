@@ -24,4 +24,10 @@ export interface Controller {
 
   /** Optional throttle on tick frequency, in milliseconds. */
   getTickIntervalMs?: () => number;
+
+  /** Optional cleanup hook invoked when leaving a match. */
+  destroy?: () => void;
+
+  /** Optional alias cleanup hook invoked when leaving a match. */
+  dispose?: () => void;
 }
