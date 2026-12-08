@@ -1,17 +1,36 @@
 import fs from "fs";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { AttackExecution } from "../src/core/execution/AttackExecution";
+import { Executor } from "../src/core/execution/ExecutionManager";
 import {
   Difficulty,
+  Game,
   GameMapSize,
   GameMapType,
   GameMode,
   GameType,
+  Player,
+  PlayerInfo,
   PlayerType,
   UnitType,
 } from "../src/core/game/Game";
+import {
+  GameUpdateType,
+  GameUpdateViewData,
+} from "../src/core/game/GameUpdates";
 import { createGameRunner, GameRunner } from "../src/core/GameRunner";
 import { NationsDataLoader } from "../src/core/nations/NationsDataLoader";
+import { NationsIncomeExecution } from "../src/core/nations/NationsIncomeExecution";
+import {
+  countryObjective,
+  objectiveProgress,
+} from "../src/core/nations/NationsObjectives";
+import {
+  airStrikeStats,
+  NationsScenario,
+  reconPulseStats,
+} from "../src/core/nations/NationsScenario";
 import {
   decodeNationsOwnershipRle,
   filterNationsByQuery,
@@ -23,8 +42,15 @@ import {
   NationsDataset,
   sortNations,
 } from "../src/core/nations/NationsTypes";
-import { GameStartInfo } from "../src/core/Schemas";
+import {
+  NationsWorldEvents,
+  WORLD_EVENT_FIRST_TICK,
+  WORLD_EVENT_INTERVAL,
+  WORLD_EVENT_NOTICE_TICKS,
+} from "../src/core/nations/NationsWorldEvents";
+import { GameStartInfo, StampedIntent } from "../src/core/Schemas";
 import { NodeGameMapLoader } from "./perf/fullgame/NodeGameMapLoader";
+import { setup } from "./util/Setup";
 
 const REPO_ROOT = path.resolve(__dirname, "..");
 const MAPS_DIR = path.join(REPO_ROOT, "resources/maps");
@@ -51,6 +77,7 @@ const nodeNationsLoader: NationsDataLoader = {
 async function launchNationsMatch(
   countryId: string,
   gameID = "nations-test-game",
+  onUpdate: (update: GameUpdateViewData) => void = () => {},
 ): Promise<GameRunner> {
   const dataset = await nodeNationsLoader.loadDataset();
   const entry = getNationById(dataset, countryId);
@@ -93,7 +120,9 @@ async function launchNationsMatch(
     gameStart,
     "test-human-client",
     nodeMapLoader,
-    () => {},
+    (update) => {
+      if (!("errMsg" in update)) onUpdate(update);
+    },
     nodeNationsLoader,
   );
 
@@ -178,7 +207,7 @@ describe("FrontierX Nations — Data Integrity & Map Alignment", () => {
         .sort(),
     ).toEqual(["ISR", "USA"]);
 
-    // Rule 4: Air Force & Intelligence proposed abilities remain inactive
+    // Keep the original dataset's proposal metadata as source provenance.
     expect(dataset.proposedMechanics.airForce.defaultEnabled).toBe(false);
     expect(dataset.proposedMechanics.intelligence.defaultEnabled).toBe(false);
   });
@@ -457,44 +486,469 @@ describe("FrontierX Nations — Simulation Integration", () => {
     expect(goldAfterMinute).toBeGreaterThan(initialGold);
   }, 60_000);
 
-  it("keeps standard World Solo mode untouched when nationsScenario is omitted", async () => {
-    const gameStart: GameStartInfo = {
-      gameID: "standard-solo-check",
-      lobbyCreatedAt: 1700000000000,
-      players: [
-        {
-          clientID: "std-human",
-          username: "Player",
-          clanTag: null,
+  it.each([GameType.Singleplayer, GameType.Private, GameType.Public])(
+    "keeps standard World mode untouched in %s",
+    async (gameType) => {
+      const gameStart: GameStartInfo = {
+        gameID: "standard-solo-check",
+        lobbyCreatedAt: 1700000000000,
+        players: [
+          {
+            clientID: "std-human",
+            username: "Player",
+            clanTag: null,
+          },
+        ],
+        config: {
+          gameMap: GameMapType.World,
+          gameMapSize: GameMapSize.Normal,
+          gameType,
+          gameMode: GameMode.FFA,
+          difficulty: Difficulty.Easy,
+          bots: 0,
+          nations: "default",
+          infiniteGold: false,
+          donateGold: false,
+          donateTroops: false,
+          infiniteTroops: false,
+          instantBuild: false,
+          randomSpawn: false,
+          ...(gameType === GameType.Singleplayer
+            ? {}
+            : {
+                nationsScenario: {
+                  scenarioId: NATIONS_SCENARIO_ID,
+                  playerCountryId: "USA",
+                },
+              }),
         },
-      ],
-      config: {
-        gameMap: GameMapType.World,
-        gameMapSize: GameMapSize.Normal,
-        gameType: GameType.Singleplayer,
-        gameMode: GameMode.FFA,
-        difficulty: Difficulty.Easy,
-        bots: 0,
-        nations: "default",
-        infiniteGold: false,
-        donateGold: false,
-        donateTroops: false,
-        infiniteTroops: false,
-        instantBuild: false,
-        randomSpawn: false,
-      },
-    };
-    const runner = await createGameRunner(
-      gameStart,
-      "std-human",
-      nodeMapLoader,
-      () => {},
-    );
-    runner.addTurn({ turnNumber: 0, intents: [] });
-    runner.executeNextTick();
+      };
+      const runner = await createGameRunner(
+        gameStart,
+        "std-human",
+        nodeMapLoader,
+        () => {},
+      );
+      runner.addTurn({
+        turnNumber: 0,
+        intents: [
+          {
+            clientID: "std-human",
+            type: "nations_tactic",
+            tile: 0,
+            tactic: "recon_pulse",
+          },
+          { clientID: "std-human", type: "nations_objective", claim: true },
+        ],
+      });
+      runner.executeNextTick();
 
-    expect(runner.game.config().isNationsScenario()).toBe(false);
-    expect(runner.game.inSpawnPhase()).toBe(true);
-    expect(runner.game.playerByClientID("std-human")?.numTilesOwned()).toBe(0);
-  }, 20_000);
+      expect(runner.game.config().isNationsScenario()).toBe(false);
+      expect(runner.game.nationsRuntime).toBeUndefined();
+      expect(runner.game.inSpawnPhase()).toBe(true);
+      expect(runner.game.playerByClientID("std-human")?.numTilesOwned()).toBe(
+        0,
+      );
+    },
+    20_000,
+  );
+});
+
+describe("Active Nations gameplay", () => {
+  const clientID = "test-human-client";
+  const turn = (runner: GameRunner, ...intents: StampedIntent[]) => {
+    runner.addTurn({ turnNumber: runner.game.ticks(), intents });
+    expect(runner.executeNextTick()).toBe(true);
+  };
+
+  async function tacticalGame(countryId: string) {
+    const dataset = await nodeNationsLoader.loadDataset();
+    const country = getNationById(dataset, countryId)!;
+    const stronger = getNationById(
+      dataset,
+      countryId === "ISR" ? "USA" : "ISR",
+    )!;
+    const weaker = getNationById(dataset, "LBR")!;
+    const countries = [country, stronger, weaker].map((entry, index) => ({
+      ...entry,
+      spawn: [8 + index * 4, 8] as [number, number],
+    }));
+    const game = await setup(
+      "big_plains",
+      {
+        nationsScenario: {
+          scenarioId: NATIONS_SCENARIO_ID,
+          playerCountryId: countryId,
+        },
+      },
+      countries.map(
+        (entry, index) =>
+          new PlayerInfo(
+            entry.name,
+            PlayerType.Human,
+            index === 0 ? clientID : null,
+            nationPlayerId(entry.id),
+          ),
+      ),
+      path.join(REPO_ROOT, "tests/util"),
+    );
+    const [player, defender, weakDefender] = countries.map((entry) =>
+      game.player(nationPlayerId(entry.id)),
+    );
+    for (const [index, entry] of countries.entries()) {
+      const p = [player, defender, weakDefender][index];
+      const tile = game.ref(...entry.spawn);
+      p.conquer(tile);
+      p.setSpawnTile(tile);
+      p.setGold(100000n);
+      p.setTroops(200000);
+    }
+    const scenario = new NationsScenario(
+      game,
+      player,
+      countries[0],
+      countries,
+      867,
+    );
+    game.nationsRuntime = scenario;
+    let latest: GameUpdateViewData | undefined;
+    const runner = new GameRunner(
+      game,
+      new Executor(game, "tactical-test", clientID),
+      (update) => {
+        if (!("errMsg" in update)) latest = update;
+      },
+    );
+    return {
+      game,
+      scenario,
+      runner,
+      player,
+      defender,
+      weakDefender,
+      update: () => latest,
+    };
+  }
+
+  it("scales Recon Pulse by rating and tier and expires an expanded USA scan on its simulation tick", async () => {
+    const dataset = await nodeNationsLoader.loadDataset();
+    const high = reconPulseStats(getNationById(dataset, "USA")!);
+    const sameTier = reconPulseStats(getNationById(dataset, "ISR")!);
+    const low = reconPulseStats(getNationById(dataset, "BTN")!);
+    expect(high.radius).toBeGreaterThan(sameTier.radius + 30);
+    expect(high.cooldown).toBeLessThan(low.cooldown);
+    expect(high.duration).toBeGreaterThan(low.duration);
+
+    const { game, runner, player, defender, update } =
+      await tacticalGame("USA");
+    const intent = {
+      clientID,
+      type: "nations_tactic",
+      tactic: "recon_pulse",
+      tile: player.spawnTile()!,
+    } as const;
+    turn(runner, intent);
+    expect(update()?.nations?.recon).toMatchObject({
+      center: intent.tile,
+      until: high.duration,
+      targets: expect.arrayContaining([
+        expect.objectContaining({
+          name: defender.displayName(),
+          troops: 200000,
+          estimatedGold: 100000,
+        }),
+      ]),
+    });
+    turn(runner, intent);
+    expect(update()?.nations).toMatchObject({
+      reconReady: high.cooldown,
+      tacticsUsed: 1,
+      notice: { kind: "rejected", reason: "cooldown" },
+    });
+    while (game.ticks() <= high.duration) turn(runner);
+    expect(update()?.nations?.recon).toBeNull();
+    while (game.ticks() < high.cooldown) turn(runner);
+    turn(runner, intent);
+    expect(update()?.nations?.tacticsUsed).toBe(2);
+  });
+
+  it("marks the actual first land breach tile in Israel and rate-limits a naval alert", async () => {
+    let view: GameUpdateViewData["nations"];
+    const runner = await launchNationsMatch("ISR", "precise-test", (update) => {
+      view = update.nations ?? view;
+    });
+    const { game } = runner;
+    const israel = game.player(nationPlayerId("ISR"));
+    const tile = [...israel.borderTiles()].find((border) =>
+      game
+        .neighbors(border)
+        .some(
+          (neighbor) =>
+            game.hasOwner(neighbor) &&
+            game.ownerID(neighbor) !== israel.smallID(),
+        ),
+    )!;
+    const attacker = game
+      .neighbors(tile)
+      .map((neighbor) => game.owner(neighbor))
+      .find((owner): owner is Player => owner.isPlayer() && owner !== israel)!;
+    const attackLogic = vi.spyOn(game.config(), "attackLogic");
+    game.addExecution(
+      new AttackExecution(1000, attacker, israel.id(), null, true, tile),
+    );
+    turn(runner);
+    turn(runner);
+    const actualTile = attackLogic.mock.calls.find(
+      ([, , source, target]) => source === attacker && target === israel,
+    )?.[4];
+    expect(actualTile).toBeDefined();
+    expect(view?.breach).toMatchObject({
+      attacker: attacker.displayName(),
+      naval: false,
+      tile: actualTile,
+    });
+    attackLogic.mockRestore();
+    const otherTile = [...israel.borderTiles()].find(
+      (border) => border !== actualTile,
+    )!;
+    game.nationsRuntime!.reportBreach(attacker, otherTile, true);
+    while (game.ticksSinceStart() <= 10) turn(runner);
+    expect(view?.breach?.tile).toBe(actualTile);
+
+    const naval = await tacticalGame("ISR");
+    const landing = naval.player.spawnTile()!;
+    naval.scenario.reportBreach(naval.defender, landing, true);
+    turn(naval.runner);
+    expect(naval.update()?.nations?.breach).toMatchObject({
+      naval: true,
+      tile: landing,
+    });
+  });
+
+  it("checks Air Strike range and budget, bounds damage, and scales interception by the defender rating", async () => {
+    const { game, runner, player, defender, weakDefender, update } =
+      await tacticalGame("USA");
+    const stats = airStrikeStats(99);
+    const outside = game.ref(game.width() - 2, game.height() - 2);
+    weakDefender.conquer(outside);
+    const strike = (tile: number) =>
+      turn(runner, {
+        clientID,
+        type: "nations_tactic",
+        tactic: "air_strike",
+        tile,
+      });
+    strike(outside);
+    expect(update()?.nations?.notice).toMatchObject({ reason: "out_of_range" });
+    player.setGold(BigInt(stats.cost - 1));
+    strike(defender.spawnTile()!);
+    expect(update()?.nations?.notice).toMatchObject({
+      reason: "insufficient_gold",
+    });
+    expect(defender.troops()).toBe(200000);
+    player.setGold(100000n);
+    strike(defender.spawnTile()!);
+    const intercepted = update()?.nations?.notice;
+    expect(intercepted).toMatchObject({
+      kind: "strike",
+      interception: 26,
+      damage: Math.floor(stats.maxDamage * 0.74),
+    });
+    expect(player.gold()).toBe(100000n - BigInt(stats.cost));
+    if (intercepted?.kind !== "strike")
+      throw new Error("Expected a strike result");
+    expect(defender.troops()).toBe(200000 - intercepted.damage);
+    strike(weakDefender.spawnTile()!);
+    expect(update()?.nations?.notice).toMatchObject({ reason: "cooldown" });
+    const ready = update()!.nations!.strike!.ready;
+    while (game.ticks() < ready) turn(runner);
+    strike(weakDefender.spawnTile()!);
+    const landed = update()?.nations?.notice;
+    expect(landed).toMatchObject({
+      kind: "strike",
+      interception: 0,
+      damage: stats.maxDamage,
+    });
+  });
+
+  it.each(["BTN", "ISL"])(
+    "handles low and zero Air Force for %s",
+    async (id) => {
+      const { runner, player, defender, update } = await tacticalGame(id);
+      turn(runner, {
+        clientID,
+        type: "nations_tactic",
+        tactic: "air_strike",
+        tile: defender.spawnTile()!,
+      });
+      if (id === "ISL") {
+        expect(update()?.nations).toMatchObject({
+          strike: null,
+          notice: { reason: "unavailable" },
+        });
+        expect(player.gold()).toBe(100000n);
+      } else {
+        const low = airStrikeStats(3);
+        expect(low.range).toBeLessThan(airStrikeStats(99).range);
+        expect(low.cooldown).toBeGreaterThan(airStrikeStats(99).cooldown);
+        expect(update()?.nations?.notice).toMatchObject({
+          kind: "strike",
+          damage: Math.floor(low.maxDamage * 0.74),
+        });
+      }
+    },
+  );
+
+  it("assigns every playable country an objective with progress suited to its starting profile", async () => {
+    const roster = getPlayableNations(await nodeNationsLoader.loadDataset());
+    for (const country of roster) {
+      expect(countryObjective(country).goals.length).toBeGreaterThan(1);
+    }
+    for (const [id, name] of [
+      ["USA", "Two Ocean Dominance"],
+      ["ISR", "Regional Power Dominance"],
+      ["SGP", "Maritime Trade Security"],
+      ["BTN", "Survival and Growth"],
+    ]) {
+      const country = roster.find((c) => c.id === id)!;
+      const objective = countryObjective(country);
+      expect(objective.name).toBe(name);
+      const unit = (x: number, y: number) => ({
+        isActive: () => true,
+        isUnderConstruction: () => false,
+        tile: () => y * 2000 + x,
+      });
+      const game = {
+        ownerID: () => 1,
+        ref: (x: number, y: number) => y * 2000 + x,
+        x: (tile: number) => tile % 2000,
+        y: (tile: number) => Math.floor(tile / 2000),
+      } as unknown as Game;
+      const player = {
+        smallID: () => 1,
+        numTilesOwned: () => country.tileCount,
+        units: () => [],
+      } as unknown as Player;
+      const before = objectiveProgress(
+        game,
+        player,
+        country,
+        roster,
+        objective,
+        0,
+      );
+      expect(before.some((goal) => goal.value < goal.target)).toBe(true);
+      const expanded = {
+        ...player,
+        numTilesOwned: () => country.tileCount * 2 + 1000,
+        units: (type: UnitType) =>
+          type === UnitType.Warship
+            ? Array.from({ length: country.starting.warships + 1 }, () =>
+                unit(0, 0),
+              )
+            : [unit(300, 275), unit(485, 275)],
+      } as unknown as Player;
+      const after = objectiveProgress(
+        game,
+        expanded,
+        country,
+        roster,
+        objective,
+        3 * NATIONS_TICKS_PER_MINUTE,
+      );
+      expect(after.every((goal) => goal.value >= goal.target)).toBe(true);
+    }
+  });
+
+  it.each([true, false])(
+    "awards a maritime milestone once and honors the victory choice (%s)",
+    async (claim) => {
+      const { game, runner, player, update } = await tacticalGame("SGP");
+      const spawn = player.spawnTile()!;
+      player.buildUnit(UnitType.Port, spawn, {});
+      for (let i = 0; i < 5; i++) {
+        const tile = game.ref(9 + i, 8);
+        player.buildUnit(UnitType.Warship, tile, { patrolTile: tile });
+      }
+      const gold = player.gold();
+      turn(runner);
+      const objective = update()?.nations?.objective;
+      expect(objective?.completed).toBe(true);
+      expect(player.gold()).toBe(gold + BigInt(objective!.reward));
+      turn(runner, { clientID, type: "nations_objective", claim });
+      turn(runner, { clientID, type: "nations_objective", claim: true });
+      expect(game.getWinner()).toBe(claim ? player : null);
+      expect(player.gold()).toBe(gold + BigInt(objective!.reward));
+    },
+  );
+
+  it("announces seeded world events, applies each modifier only during its window, and expires events", () => {
+    const events = new NationsWorldEvents(42);
+    const names = new Set<string>();
+    for (
+      let start = WORLD_EVENT_FIRST_TICK;
+      start < 40000;
+      start += WORLD_EVENT_INTERVAL
+    ) {
+      expect(events.view(start - WORLD_EVENT_NOTICE_TICKS - 1)).toBeNull();
+      const event = events.view(start - WORLD_EVENT_NOTICE_TICKS)!;
+      expect(event.startsAt).toBe(start);
+      expect(events.incomePercent(start - 1)).toBe(100);
+      const active = [
+        events.incomePercent(start),
+        events.strikeCostPercent(start),
+        events.troopPercent(start),
+        events.cooldownPercent(start),
+      ];
+      expect(active.filter((value) => value !== 100)).toHaveLength(1);
+      names.add(event.name);
+      events.advance(event.endsAt);
+      expect(events.view(event.endsAt)).toBeNull();
+      expect([
+        events.incomePercent(event.endsAt),
+        events.strikeCostPercent(event.endsAt),
+        events.troopPercent(event.endsAt),
+        events.cooldownPercent(event.endsAt),
+      ]).toEqual([100, 100, 100, 100]);
+    }
+    expect(names.size).toBe(4);
+  });
+
+  it("produces identical core hashes and world events over identical runs and stamped inputs", async () => {
+    const a = await tacticalGame("USA");
+    const b = await tacticalGame("USA");
+    for (const match of [a, b]) {
+      match.game.addExecution(
+        new NationsIncomeExecution([
+          { playerId: match.player.id(), incomePerMinute: 500 },
+        ]),
+      );
+      for (let tick = 0; tick <= 3300; tick++) {
+        if (tick === 20 || tick === 1040) {
+          turn(match.runner, {
+            clientID,
+            type: "nations_tactic",
+            tactic: "air_strike",
+            tile: match.defender.spawnTile()!,
+          });
+        } else if (tick === 75) {
+          turn(match.runner, {
+            clientID,
+            type: "nations_tactic",
+            tactic: "recon_pulse",
+            tile: match.defender.spawnTile()!,
+          });
+        } else {
+          match.runner.addTurn({ turnNumber: tick, intents: [] });
+          match.runner.executeNextTick();
+        }
+      }
+    }
+    expect(a.update()?.updates[GameUpdateType.Hash]).toEqual(
+      b.update()?.updates[GameUpdateType.Hash],
+    );
+    expect(a.update()?.updates[GameUpdateType.Hash]).toHaveLength(1);
+    expect(a.update()?.nations).toEqual(b.update()?.nations);
+    expect(a.scenario.hash()).toBe(b.scenario.hash());
+  });
 });

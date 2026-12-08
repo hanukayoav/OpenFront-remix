@@ -31,6 +31,8 @@ export class NationsIncomeExecution implements Execution {
       return;
     }
 
+    const percent =
+      this.mg.nationsRuntime?.events.incomePercent(elapsed) ?? 100;
     for (let i = 0; i < this.schedule.length; i++) {
       const { playerId, incomePerMinute } = this.schedule[i];
       if (incomePerMinute <= 0 || !this.mg.hasPlayer(playerId)) {
@@ -40,7 +42,7 @@ export class NationsIncomeExecution implements Execution {
       if (!player.isAlive()) {
         continue;
       }
-      const award = BigInt(incomePerMinute);
+      const award = BigInt(Math.floor((incomePerMinute * percent) / 100));
       const tile =
         player.type() === PlayerType.Human ? player.spawnTile() : undefined;
       player.addGold(award, tile);

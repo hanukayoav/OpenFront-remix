@@ -10,10 +10,12 @@ import {
   UnitType,
 } from "../game/Game";
 import { GameID } from "../Schemas";
+import { simpleHash } from "../Util";
 import {
   NationIncomeEntry,
   NationsIncomeExecution,
 } from "./NationsIncomeExecution";
+import { NationsScenario } from "./NationsScenario";
 import {
   DecodedOwnershipGrid,
   getPlayableNations,
@@ -47,7 +49,7 @@ export class NationsScenarioInitExecution implements Execution {
   }
 
   tick(): void {
-    if (!this.active) {
+    if (!this.active || !this.mg.config().isNationsScenario()) {
       return;
     }
     this.active = false;
@@ -114,6 +116,15 @@ export class NationsScenarioInitExecution implements Execution {
       // warships do not deduct from the approved starting gold balance.
       player.setGold(BigInt(entry.starting.gold));
       player.setTroops(entry.starting.troops);
+      if (player.type() === PlayerType.Human) {
+        mg.nationsRuntime = new NationsScenario(
+          mg,
+          player,
+          entry,
+          playable,
+          simpleHash(this.gameID),
+        );
+      }
 
       mg.addExecution(new PlayerExecution(player));
       if (player.type() === PlayerType.Nation) {

@@ -896,6 +896,7 @@ export class InputHandler {
         this.eventBus.emit(new TouchEvent(event.x, event.y));
         if (
           !this.userSettings.leftClickOpensMenu() ||
+          this.uiState.nationsTargeting ||
           this.uiState.ghostStructure !== null ||
           this.gameView.inSpawnPhase()
         ) {
@@ -911,6 +912,7 @@ export class InputHandler {
 
       if (
         !this.userSettings.leftClickOpensMenu() ||
+        this.uiState.nationsTargeting ||
         event.shiftKey ||
         this.uiState.ghostStructure !== null ||
         this.gameView.inSpawnPhase() // No Radial Menu during spawn phase, only spawn point selection

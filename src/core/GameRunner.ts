@@ -73,7 +73,7 @@ export async function createGameRunner(
   let nations: Nation[];
   let nationsInit: NationsRuntimeInit | undefined;
 
-  if (gameStart.config.nationsScenario) {
+  if (config.isNationsScenario() && gameStart.config.nationsScenario) {
     const { playerCountryId } = gameStart.config.nationsScenario;
     const [dataset, ownershipGrid] = await Promise.all([
       nationsLoader.loadDataset(),
@@ -320,6 +320,7 @@ export class GameRunner {
     const nukeImpactTiles = this.game.drainNukeImpacts();
     const packedNukeImpacts =
       nukeImpactTiles.length > 0 ? new Uint32Array(nukeImpactTiles) : undefined;
+    const nations = this.game.nationsRuntime?.view();
 
     this.callBack({
       tick: this.game.ticks(),
@@ -328,6 +329,7 @@ export class GameRunner {
       ...(packedPlayerUpdates ? { packedPlayerUpdates } : {}),
       ...(packedAttackUpdates ? { packedAttackUpdates } : {}),
       ...(packedNukeImpacts ? { packedNukeImpacts } : {}),
+      ...(nations ? { nations } : {}),
       updates: updates,
       ...(viewDataChanged ? { playerNameViewData: this.playerViewData } : {}),
       tickExecutionDuration: tickExecutionDuration,

@@ -11,6 +11,7 @@ import "./components/baseComponents/setting/SettingToggle";
 import { BaseModal } from "./components/BaseModal";
 import "./components/GraphicsPresetSelector";
 import { modalHeader } from "./components/ui/ModalHeader";
+import { tutorialControls } from "./hud/SoloTutorial";
 import { Platform } from "./Platform";
 
 @customElement("user-setting")
@@ -336,7 +337,10 @@ export class UserSettingModal extends BaseModal {
         ? this.renderKeybindSettings()
         : this.renderBasicSettings();
     return html`
-      <div class="flex flex-col gap-2 p-4 lg:p-[1.4rem]">${body}</div>
+      <div class="flex flex-col gap-2 p-4 lg:p-[1.4rem]">
+        ${tab === "keybinds" ? null : html`<div>${tutorialControls()}</div>`}
+        ${body}
+      </div>
     `;
   }
 

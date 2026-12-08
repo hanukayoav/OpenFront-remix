@@ -1,7 +1,11 @@
+import { GameType } from "../src/core/game/Game";
+import { NATIONS_SCENARIO_ID } from "../src/core/nations/NationsTypes";
 import {
   AnalyticsRecordSchema,
   ArchivedAnalyticsRecordSchema,
   GameRecordSchema,
+  IntentSchema,
+  PartialGameRecordSchema,
 } from "../src/core/Schemas";
 
 // A record as an old build would have written it: no `nations` in the config,
@@ -137,5 +141,64 @@ describe("ArchivedAnalyticsRecordSchema", () => {
     expect(GameRecordSchema.safeParse({ ...record, turns: [] }).success).toBe(
       true,
     );
+  });
+
+  test("archives and replays stable country targets only in Nations Solo", () => {
+    const base = oldRecord();
+    const attack = {
+      type: "attack",
+      targetID: "nation-ISR",
+      targetTile: 12345,
+      troops: 2000,
+      clientID: "abCD1234",
+    };
+    const record = {
+      ...base,
+      info: {
+        ...base.info,
+        config: {
+          ...base.info.config,
+          gameType: GameType.Singleplayer,
+          nations: "disabled",
+          nationsScenario: {
+            scenarioId: NATIONS_SCENARIO_ID,
+            playerCountryId: "USA",
+          },
+        },
+        players: [
+          {
+            ...base.info.players[0],
+            username: "PlayerName",
+            clanTag: null,
+            stats: { conquests: ["1"] },
+          },
+        ],
+      },
+      turns: [{ turnNumber: 10, intents: [attack] }],
+    };
+
+    expect(PartialGameRecordSchema.parse(record).turns[0].intents[0]).toEqual(
+      attack,
+    );
+    expect(GameRecordSchema.parse(record).turns[0].intents[0]).toEqual(attack);
+    expect(IntentSchema.safeParse(attack).success).toBe(false);
+    expect(
+      GameRecordSchema.safeParse({
+        ...record,
+        info: {
+          ...record.info,
+          config: { ...record.info.config, gameType: GameType.Public },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      GameRecordSchema.safeParse({
+        ...record,
+        info: {
+          ...record.info,
+          config: { ...record.info.config, nationsScenario: undefined },
+        },
+      }).success,
+    ).toBe(false);
   });
 });

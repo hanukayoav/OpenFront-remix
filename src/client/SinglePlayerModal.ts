@@ -49,6 +49,7 @@ import {
 } from "../core/nations/NationsTypes";
 import "./components/nations/NationsPickerPanel";
 import "./components/nations/NationsRankingsPanel";
+import { tutorialControls } from "./hud/SoloTutorial";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 
 const DEFAULT_OPTIONS = {
@@ -123,11 +124,11 @@ async function loadAchievementEligibleMaps(): Promise<Set<GameMapType> | null> {
 export class SinglePlayerModal extends BaseModal {
   protected routerName = "single-player";
 
-  public override open(): void {
+  public override open(args?: Record<string, unknown>): void {
     if (!ensureGLCompatible()) {
       return;
     }
-    super.open();
+    super.open(args);
   }
 
   @state() private selectedMap: GameMapType = DEFAULT_OPTIONS.selectedMap;
@@ -566,6 +567,7 @@ export class SinglePlayerModal extends BaseModal {
         <div
           class="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 pt-4 pb-6 mr-1 mx-auto w-full max-w-5xl"
         >
+          <div class="mb-3">${tutorialControls()}</div>
           <game-config-settings
             class="block"
             .sectionGapClass=${"space-y-6"}

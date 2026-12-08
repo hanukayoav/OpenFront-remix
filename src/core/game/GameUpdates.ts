@@ -1,3 +1,4 @@
+import type { NationsScenarioView } from "../nations/NationsScenario";
 import { AllPlayersStats, ClientID, Winner } from "../Schemas";
 import {
   EmojiMessage,
@@ -20,6 +21,7 @@ import { TileRef } from "./GameMap";
 
 export interface GameUpdateViewData {
   tick: number;
+  nations?: NationsScenarioView;
   updates: GameUpdates;
   /**
    * Packed tile updates as `[tileRef, state]` uint32 pairs.
