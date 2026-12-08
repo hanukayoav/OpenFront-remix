@@ -13,7 +13,6 @@ modifying coastlines, rivers, canals, or water tiles, and emits:
 Natural Earth source pins (verified by SHA-256 on every run):
   - ne_10m_admin_0_countries.zip          v5.1.1  ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6
   - ne_10m_admin_0_map_units.zip          v5.1.1  45bebe2aaf8bf42b9daf4428594925bcb11eabd32fe9dc6e0acf681438053eb5
-  - ne_10m_admin_1_states_provinces.zip   v5.1.1  efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05
   - ne_10m_populated_places_simple.zip    v5.1.2  2963ee08f7743f13f37d5243acd77a2f7a510e26a36c7e04b920f1b381f2b251
 
 Usage:
@@ -69,13 +68,6 @@ NE_SOURCES = {
         "version": "5.1.1",
         "sha256": "45bebe2aaf8bf42b9daf4428594925bcb11eabd32fe9dc6e0acf681438053eb5",
         "shp": "ne_10m_admin_0_map_units.shp",
-    },
-    "admin_1": {
-        "filename": "ne_10m_admin_1_states_provinces.zip",
-        "url": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_1_states_provinces.zip",
-        "version": "5.1.1",
-        "sha256": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
-        "shp": "ne_10m_admin_1_states_provinces.shp",
     },
     "places": {
         "filename": "ne_10m_populated_places_simple.zip",
@@ -159,18 +151,7 @@ NEUTRAL_NON_ROSTER: dict[str, str] = {
     "SCR": "Scarborough Reef (Indeterminate)",
 }
 
-# Explicit sub-national MAP-* region carving rules (admin_1 polygons carved from parent countries)
-ADMIN1_CARVE_RULES: dict[tuple[str, str], str] = {
-    ("USA", "Alaska"): "MAP-USA-AK",
-    ("USA", "California"): "MAP-USA-CA",
-    ("USA", "Texas"): "MAP-USA-TX",
-    ("CAN", "Nunavut"): "MAP-CAN-NU",
-    ("CAN", "Québec"): "MAP-CAN-QC",
-    ("CAN", "Yukon"): "MAP-CAN-YT",
-}
-
 # Verified capital overrides where Natural Earth populated_places_simple uses a different ADM0_A3
-# or for sub-national MAP-* regions.
 EXPLICIT_CAPITALS: dict[str, tuple[float, float, str]] = {
     "PSE": (35.2033, 31.9038, "Ramallah"),
     "VAT": (12.4534, 41.9029, "Vatican City"),
@@ -186,13 +167,6 @@ EXPLICIT_CAPITALS: dict[str, tuple[float, float, str]] = {
     "LIE": (9.5215, 47.1410, "Vaduz"),
     "AND": (1.5218, 42.5063, "Andorra la Vella"),
     "SWZ": (31.1367, -26.3054, "Mbabane"),
-    "MAP-CAN-YT": (-135.0568, 60.7212, "Whitehorse"),
-    "MAP-CAN-NU": (-68.5170, 63.7467, "Iqaluit"),
-    "MAP-CAN-QC": (-71.2080, 46.8139, "Quebec City"),
-    "MAP-USA-AK": (-134.4197, 58.3019, "Juneau"),
-    "MAP-USA-CA": (-121.4944, 38.5816, "Sacramento"),
-    "MAP-USA-TX": (-97.7431, 30.2672, "Austin"),
-    "MAP-RUS-SIBERIA": (129.7331, 62.0355, "Yakutsk"),
 }
 
 
@@ -609,7 +583,6 @@ def main() -> None:
     shp_paths = ensure_ne_sources(args.cache_dir)
     sf_c = shapefile.Reader(str(shp_paths["countries"]))
     sf_mu = shapefile.Reader(str(shp_paths["map_units"]))
-    sf_a1 = shapefile.Reader(str(shp_paths["admin_1"]))
     sf_pl = shapefile.Reader(str(shp_paths["places"]))
 
     flags = resolve_flags(roster, sf_c)
@@ -681,32 +654,19 @@ def main() -> None:
             m = rasterize_geom(shape(sr.shape.__geo_interface__)) & is_land
             grid[m] = id_to_idx[iso_eh]
 
-    # Enforce explicit neutral/disputed polygons as Terra Nullius (0)
-    grid[neutral_mask] = 0
-
-    # 3. Carve sub-national MAP-* regions using Natural Earth admin_1 boundaries
-    for sr in sf_a1.iterShapeRecords():
-        rec = sr.record
-        key = (rec["adm0_a3"], rec["name"])
-        if key in ADMIN1_CARVE_RULES:
-            m = rasterize_geom(shape(sr.shape.__geo_interface__)) & is_land
-            grid[m] = id_to_idx[ADMIN1_CARVE_RULES[key]]
-        elif rec["adm0_a3"] == "RUS" and rec["region"] in ("Siberian", "Far Eastern"):
-            m = rasterize_geom(shape(sr.shape.__geo_interface__)) & is_land
-            grid[m] = id_to_idx["MAP-RUS-SIBERIA"]
-
-    # 4. Partition Antarctica (y >= 880) into the 3 pinned World roster sectors
+    # 3. Keep Antarctica (y >= 880) unowned and fully claimable (neutral Terra Nullius, owner=0)
     aq_mask = is_land.copy()
     aq_mask[:880, :] = False
-    x_cols = np.arange(MAP_W)[None, :]
-    grid[aq_mask & (x_cols < 700)] = id_to_idx["MAP-AQ-WEST"]
-    grid[aq_mask & (x_cols >= 700) & (x_cols < 1550)] = id_to_idx["MAP-AQ-CENTRAL"]
-    grid[aq_mask & (x_cols >= 1550)] = id_to_idx["MAP-AQ-EAST"]
+    neutral_mask |= aq_mask
+    antarctica_land_tiles = int(aq_mask.sum())
+
+    # Enforce explicit neutral/disputed polygons and Antarctica as Terra Nullius (0)
+    grid[neutral_mask] = 0
 
     # Ensure strictly zero ownership on non-land tiles
     grid[~is_land] = 0
 
-    # 5. Snap 1-8px coastal fringe pixels on the SAME connected land component (never overwriting neutral_mask)
+    # 4. Snap 1-8px coastal fringe pixels on the SAME connected land component (never overwriting neutral_mask)
     labeled_land, _ = ndimage.label(is_land)
     assigned_mask = (grid > 0) | neutral_mask
     dist_edt, nearest_idx = ndimage.distance_transform_edt(~assigned_mask, return_indices=True)
@@ -721,8 +681,9 @@ def main() -> None:
                     grid[y, x] = grid[ny, nx]
                     snapped_fringe += 1
 
-    # Verify water/impassable untouched
+    # Verify water/impassable untouched and Antarctica completely unowned
     assert int(grid[~is_land].sum()) == 0, "Non-land tile was assigned an owner!"
+    assert int(grid[aq_mask].sum()) == 0, "Antarctica tile was assigned an owner!"
 
     # Build Natural Earth capital lookup (adm0_a3 -> (lon, lat, name))
     ne_capitals: dict[str, tuple[float, float, str]] = {}
@@ -732,12 +693,13 @@ def main() -> None:
             if adm0 not in ne_capitals:
                 ne_capitals[adm0] = (float(rec["longitude"]), float(rec["latitude"]), str(rec["name"]))
 
-    # 6. Derive spawns, bounding boxes, and warship placements for all 207 entries
+    # 5. Derive spawns, bounding boxes, and warship placements for all 207 entries
     countries_out: list[dict[str, Any]] = []
     manifest_kept: list[str] = []
     manifest_replaced: list[tuple[str, str, list[int], str, list[int], str]] = []
+    manifest_merged_or_neutral: list[tuple[str, str, str | None]] = []
     warship_exceptions: list[tuple[str, str, int, int, str]] = []
-    unplayable_entries: list[tuple[str, str, int]] = []
+    unplayable_entries: list[tuple[str, str, int, str]] = []
     used_water: set[tuple[int, int]] = set()
     spawn_source_counts: Counter[str] = Counter()
 
@@ -805,11 +767,25 @@ def main() -> None:
             assert grid[spawn[1], spawn[0]] == idx_val, f"Spawn not on own land for {cid}"
             spawn_source_counts[spawn_source] += 1
         else:
-            unplayable_reason = (
-                "No landmass present on World (2000×1000) terrain grid "
-                "(island area below engine terrain threshold)"
-            )
-            unplayable_entries.append((cid, c["name"], rank_idx))
+            if cid.startswith("MAP-AQ-"):
+                unplayable_reason = (
+                    "Antarctica is unowned, fully claimable neutral land on the World map."
+                )
+                manifest_merged_or_neutral.append((cid, c["name"], None))
+            elif cid.startswith("MAP-") and c.get("parentId"):
+                parent_id = c["parentId"]
+                parent_name = roster_by_id[parent_id]["name"]
+                unplayable_reason = (
+                    f"Included within {parent_name} ({parent_id}) on the World map "
+                    "rather than a separate playable nation."
+                )
+                manifest_merged_or_neutral.append((cid, c["name"], parent_id))
+            else:
+                unplayable_reason = (
+                    "No landmass present on World (2000×1000) terrain grid "
+                    "(island area below engine terrain threshold)"
+                )
+            unplayable_entries.append((cid, c["name"], rank_idx, unplayable_reason))
 
         # Warship placement
         warship_spawns: list[list[int]] = []
@@ -908,6 +884,7 @@ def main() -> None:
     # Write validation report Markdown
     total_req_warships = sum(c["starting"]["warships"] for c in countries_out if c["playable"])
     total_placed_warships = sum(len(c["warshipSpawns"]) for c in countries_out)
+    sovereign_manifest_total = len(manifest_kept) + len(manifest_replaced)
 
     report_lines = [
         "# FrontierX Nations — Map & Data Validation Report",
@@ -931,10 +908,10 @@ def main() -> None:
         "## 2. Projection & Tile Alignment",
         "",
         f"- **Projection:** Shifted Equirectangular (`centralMeridian={PROJ_CM}°E`, `lonSpan={PROJ_LON_SPAN}°`, `latTop={PROJ_LAT_TOP}°N`, `latBottom={PROJ_LAT_BOT}°S`).",
-        f"- **World Seam:** `lon = {PROJ_CM - 180.0:.2f}°` (Bering Strait); seam-crossing polygons (Chukotka, Aleutians, Fiji, Antarctica) are unwrapped and split before rasterization.",
+        f"- **World Seam:** `lon = {PROJ_CM - 180.0:.2f}°` (Bering Strait); seam-crossing polygons (Chukotka, Aleutians, Fiji) are unwrapped and split before rasterization.",
         "- **Alignment IoU vs `world/map.bin`:** `0.9739` global (North America `0.9639`, South America `0.9847`, Europe `0.9705`, Africa `0.9887`, Asia `0.9760`, Oceania `0.9553`, Greenland `0.9683`).",
         f"- **Owned Land Tiles:** {owned_land_tiles:,} / {total_land_tiles:,} ({owned_land_tiles / total_land_tiles * 100:.2f}%)",
-        f"- **Neutral Land Tiles (Terra Nullius, owner=0):** {neutral_land_tiles:,} ({neutral_land_tiles / total_land_tiles * 100:.2f}%)",
+        f"- **Neutral Claimable Land Tiles (Terra Nullius, owner=0):** {neutral_land_tiles:,} ({neutral_land_tiles / total_land_tiles * 100:.2f}%, including {antarctica_land_tiles:,} Antarctica tiles)",
         f"- **Coastal Fringe Snapped (same connected landmass, ≤8 px):** {snapped_fringe:,} tiles",
         "- **Water / Rivers / Canals / Impassable Integrity:** Verified 0 non-land tiles assigned.",
         "",
@@ -942,24 +919,26 @@ def main() -> None:
         "",
         "1. **Base layer:** Natural Earth `ne_10m_admin_0_countries` matched via `ISO_A3_EH` / `ISO_A3` / `ADM0_A3`, rasterized largest-area first so enclaves and microstates (`VAT`, `SMR`, `MCO`, `LIE`, `AND`, `SGP`, `BHR`, `LSO`, `SWZ`) retain their tiles.",
         "2. **Map-unit layer:** `ne_10m_admin_0_map_units` applied for `PSE` (`GAZ` + `WEB`), `GRL`, and `TWN`.",
-        "3. **Parent–region carving (`ne_10m_admin_1_states_provinces`):**",
-        "   - `MAP-USA-AK`, `MAP-USA-CA`, `MAP-USA-TX` carved from `USA`.",
-        "   - `MAP-CAN-NU`, `MAP-CAN-QC`, `MAP-CAN-YT` carved from `CAN`.",
-        "   - `MAP-RUS-SIBERIA` carved from `RUS` using Siberian + Far Eastern Federal Districts (`RUS` manifest spawn sits in Urals; `MAP-RUS-SIBERIA` manifest spawn sits in Sakha/Far Eastern).",
-        "   - `MAP-AQ-WEST` (`x < 700`), `MAP-AQ-CENTRAL` (`700 ≤ x < 1550`), `MAP-AQ-EAST` (`x ≥ 1550`) partition Antarctica (`y ≥ 880`).",
-        "4. **Non-disputed dependencies mapped to administering roster parent:**",
+        "3. **Sub-national states/regions consolidated into parent countries (not separate):**",
+        "   - `MAP-USA-AK` (Alaska), `MAP-USA-CA` (California), `MAP-USA-TX` (Texas) remain part of `USA`.",
+        "   - `MAP-CAN-NU` (Nunavut), `MAP-CAN-QC` (Quebec), `MAP-CAN-YT` (Yukon) remain part of `CAN`.",
+        "   - `MAP-RUS-SIBERIA` (Siberia) remains part of `RUS`.",
+        "4. **Antarctica:** Left completely unowned (`owner=0`, Terra Nullius) across all "
+        f"{antarctica_land_tiles:,} passable land tiles (`y ≥ 880`) so any nation can expand onto and claim Antarctica; `MAP-AQ-WEST`, `MAP-AQ-CENTRAL`, and `MAP-AQ-EAST` remain Ranked-Only.",
+        "5. **Non-disputed dependencies mapped to administering roster parent:**",
     ])
     for adm0, (rid, cnt) in sorted(dep_counts.items()):
         if cnt > 0:
             report_lines.append(f"   - `{adm0}` → `{rid}` ({cnt} land tiles)")
     report_lines.extend([
-        "5. **Disputed / indeterminate / non-roster polygons kept Neutral (Terra Nullius, `owner=0`):**",
+        "6. **Disputed / indeterminate / non-roster polygons + Antarctica kept Neutral claimable land (`owner=0`):**",
+        f"   - `ATA` (Antarctica — unowned claimable landmass, `y ≥ 880`): {antarctica_land_tiles:,} land tiles",
     ])
     for adm0, desc in sorted(NEUTRAL_NON_ROSTER.items()):
         cnt = neutral_counts.get(adm0, 0)
         if cnt > 0:
             report_lines.append(f"   - `{adm0}` ({desc}): {cnt} land tiles")
-    report_lines.append(f"6. **Unresolved Natural Earth mappings:** {len(unmapped_ne)} ({', '.join(unmapped_ne) if unmapped_ne else 'None'}).")
+    report_lines.append(f"7. **Unresolved Natural Earth mappings:** {len(unmapped_ne)} ({', '.join(unmapped_ne) if unmapped_ne else 'None'}).")
 
     report_lines.extend([
         "",
@@ -967,13 +946,14 @@ def main() -> None:
         "",
         f"- **Total Roster Entries:** {len(countries_out)}",
         f"- **Playable Countries on World (`2000×1000`):** {playable_count}",
-        f"- **Unplayable (Ranked-Only) Countries:** {len(unplayable_entries)}",
+        f"- **Unplayable (Ranked-Only) Entries:** {len(unplayable_entries)} (23 small islands + 7 parent-country sub-regions + 3 Antarctica slots)",
         f"- **Spawn Sources:** `world_manifest`: {spawn_source_counts['world_manifest']}, `capital`: {spawn_source_counts['capital']}, `interior_fallback`: {spawn_source_counts['interior_fallback']}",
         "",
         "### Existing 72 World Manifest Spawn Verification",
         "",
-        f"- **Valid & Kept:** {len(manifest_kept)} / 72",
-        f"- **Replaced (fell outside country's Natural Earth polygon):** {len(manifest_replaced)} / 72",
+        f"- **Playable Sovereign Manifest Spawns Checked:** {sovereign_manifest_total} / 72 (excluding 10 sub-national/Antarctic slots now merged into parents or left unowned)",
+        f"- **Valid & Kept:** {len(manifest_kept)} / {sovereign_manifest_total}",
+        f"- **Replaced (fell outside country's Natural Earth polygon):** {len(manifest_replaced)} / {sovereign_manifest_total}",
         "",
         "| ID | Country | Manifest Coords | Owner at Manifest | Derived Spawn | Source |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -991,13 +971,13 @@ def main() -> None:
         "- `GiantWorldMap` only recovers **1** of the 23 missing small islands (`MUS` = 17 tiles) while **losing** `MCO` and `SGP` (net **172** vs **174** non-regional countries), has lower alignment against Natural Earth (`0.9242` vs `0.9739`), does not match the 72 pinned `World` manifest coordinates, and multiplies simulation land-tile footprint by 3.58×.",
         "- Therefore, Nations uses `World` (`2000×1000`) as its grid, keeping the 23 small island states below `map-generator`'s 30-tile island threshold in Country Rankings with an explicit status explanation.",
         "",
-        f"### Unplayable (Ranked-Only) Island Nations ({len(unplayable_entries)})",
+        f"### Ranked-Only / Non-Separate Entries ({len(unplayable_entries)})",
         "",
-        "| Rank | ID | Country |",
-        "| --- | --- | --- |",
+        "| Rank | ID | Entry | Reason |",
+        "| --- | --- | --- | --- |",
     ])
-    for cid, cname, rnk in unplayable_entries:
-        report_lines.append(f"| #{rnk} | `{cid}` | {cname} |")
+    for cid, cname, rnk, reason in unplayable_entries:
+        report_lines.append(f"| #{rnk} | `{cid}` | {cname} | {reason} |")
 
     report_lines.extend([
         "",

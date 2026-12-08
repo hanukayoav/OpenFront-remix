@@ -231,6 +231,49 @@ describe("FrontierX Nations — Data Integrity & Map Alignment", () => {
         expect(c.unplayableReason).toBeTruthy();
       }
     }
+
+    expect(dataset.totals.playable).toBe(174);
+    expect(dataset.totals.unplayable).toBe(33);
+
+    // Sub-national states/regions belong to their parent country, not separate playable entries
+    const usa = getNationById(dataset, "USA")!;
+    const can = getNationById(dataset, "CAN")!;
+    const rus = getNationById(dataset, "RUS")!;
+    for (const [x, y] of [
+      [371, 299], // Texas
+      [264, 276], // California
+      [95, 115], // Alaska
+    ]) {
+      expect(decoded.grid[y * decoded.width + x]).toBe(usa.index);
+    }
+    for (const [x, y] of [
+      [532, 191], // Quebec
+      [422, 95], // Nunavut
+      [243, 131], // Yukon
+    ]) {
+      expect(decoded.grid[y * decoded.width + x]).toBe(can.index);
+    }
+    expect(decoded.grid[118 * decoded.width + 1626]).toBe(rus.index); // Siberia
+
+    // Antarctica (y >= 880) is 100% unowned and full claimable land
+    let antarcticaLand = 0;
+    let antarcticaOwned = 0;
+    let antarcticaImpassable = 0;
+    for (let y = 880; y < decoded.height; y++) {
+      for (let x = 0; x < decoded.width; x++) {
+        const i = y * decoded.width + x;
+        const tByte = worldBin[i];
+        const isLand = (tByte & 0x80) !== 0;
+        if (isLand) {
+          antarcticaLand++;
+          if ((tByte & 0x1f) === 31) antarcticaImpassable++;
+          if (decoded.grid[i] !== 0) antarcticaOwned++;
+        }
+      }
+    }
+    expect(antarcticaLand).toBe(96534);
+    expect(antarcticaImpassable).toBe(0);
+    expect(antarcticaOwned).toBe(0);
   });
 });
 
@@ -329,6 +372,19 @@ describe("FrontierX Nations — Simulation Integration", () => {
           }
         }
         expect(mismatches).toBe(0);
+
+        // Verify consolidated states belong to parent countries and Antarctica is claimable
+        expect(game.hasPlayer(nationPlayerId("MAP-USA-TX"))).toBe(false);
+        expect(game.hasPlayer(nationPlayerId("MAP-AQ-CENTRAL"))).toBe(false);
+        const txTile = game.ref(371, 299);
+        expect(game.owner(txTile).id()).toBe(human.id());
+
+        const aqTile = game.ref(1280, 975);
+        expect(game.hasOwner(aqTile)).toBe(false);
+        expect(game.isLand(aqTile)).toBe(true);
+        expect(game.isImpassable(aqTile)).toBe(false);
+        human.conquer(aqTile);
+        expect(game.owner(aqTile).id()).toBe(human.id());
       }
     }
   }, 60_000);
