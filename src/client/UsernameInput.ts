@@ -303,7 +303,7 @@ export class UsernameInput extends LitElement {
 
   render() {
     return html`
-      <div class="flex items-center w-full h-full gap-2">
+      <div class="flex items-center w-full h-full gap-2.5">
         <div class="no-crazygames relative flex items-center shrink-0">
           <input
             type="text"
@@ -314,11 +314,11 @@ export class UsernameInput extends LitElement {
             maxlength="${MAX_CLAN_TAG_LENGTH}"
             aria-busy=${this.clanCheckPending ? "true" : "false"}
             aria-invalid=${this.clanTagOwnershipError ? "true" : "false"}
-            class="w-[6rem] text-xl font-medium tracking-wider text-center uppercase bg-transparent text-white placeholder-white/70 focus:placeholder-transparent border-0 border-b border-white/40 focus:outline-none focus:border-white/60 [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.7)]"
+            class="w-[5.75rem] font-mono text-lg font-semibold tracking-[0.12em] text-center uppercase bg-transparent text-[var(--fx-accent-sky)] placeholder-[var(--fx-text-muted)] focus:placeholder-transparent border-0 border-b border-[var(--fx-border-strong)] focus:outline-none focus:border-[var(--fx-accent-cyan)] [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
           />
           ${this.clanCheckPending
             ? html`<span
-                class="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-white/30 border-t-white/80 rounded-full animate-spin pointer-events-none"
+                class="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-[var(--fx-accent-sky)]/30 border-t-[var(--fx-accent-cyan)] rounded-full animate-spin pointer-events-none"
                 aria-hidden="true"
               ></span>`
             : null}
@@ -336,11 +336,11 @@ export class UsernameInput extends LitElement {
           title=${this.verifiedActive
             ? translateText("username.verified_heading")
             : ""}
-          class="flex-1 min-w-0 border-0 text-2xl font-medium tracking-wider text-left text-white placeholder-white/70 focus:outline-none focus:ring-0 overflow-x-auto whitespace-nowrap text-ellipsis pr-2 bg-transparent disabled:text-blue-400 disabled:cursor-not-allowed [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.7)]"
+          class="flex-1 min-w-0 border-0 font-display text-xl sm:text-2xl font-semibold tracking-[0.03em] text-left text-[var(--fx-text-primary)] placeholder-[var(--fx-text-muted)] focus:outline-none focus:ring-0 overflow-x-auto whitespace-nowrap text-ellipsis pr-2 bg-transparent disabled:text-[var(--fx-accent-sky)] disabled:cursor-not-allowed [text-shadow:0_1px_2px_rgba(0,0,0,0.85)]"
         />
         <button
           type="button"
-          class="no-crazygames group flex items-center gap-1.5 shrink-0 cursor-pointer select-none"
+          class="no-crazygames group flex items-center gap-1.5 shrink-0 cursor-pointer select-none px-2 py-1 rounded-lg transition-colors hover:bg-white/5"
           title=${translateText("username.verified_heading")}
           aria-pressed=${this.verifiedActive ? "true" : "false"}
           @click=${this.handleVerifiedToggle}
@@ -348,8 +348,8 @@ export class UsernameInput extends LitElement {
           <svg
             viewBox="0 0 24 24"
             class="w-5 h-5 transition-colors ${this.verifiedActive
-              ? "text-blue-400"
-              : "text-white/30 group-hover:text-white/50"}"
+              ? "text-[var(--fx-accent-cyan)]"
+              : "text-[var(--fx-text-muted)]/60 group-hover:text-[var(--fx-text-secondary)]"}"
             aria-hidden="true"
           >
             <circle cx="12" cy="12" r="10" fill="currentColor"></circle>
@@ -363,10 +363,10 @@ export class UsernameInput extends LitElement {
             ></path>
           </svg>
           <span
-            class="hidden sm:inline text-sm font-medium transition-colors ${this
+            class="hidden sm:inline font-display text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${this
               .verifiedActive
-              ? "text-blue-400"
-              : "text-white/70 group-hover:text-white"}"
+              ? "text-[var(--fx-accent-cyan)]"
+              : "text-[var(--fx-text-secondary)] group-hover:text-[var(--fx-text-primary)]"}"
             >${translateText("username.verified_toggle")}</span
           >
         </button>

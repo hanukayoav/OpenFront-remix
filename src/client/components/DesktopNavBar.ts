@@ -48,36 +48,34 @@ export class DesktopNavBar extends LitElement {
     window.currentPageId ??= "page-play";
     const currentPage = window.currentPageId;
 
+    const navItemClass =
+      "nav-menu-item relative py-1.5 font-display text-sm font-semibold tracking-[0.09em] uppercase text-[var(--fx-text-secondary)] hover:text-[var(--fx-text-primary)] cursor-pointer transition-colors after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:bg-transparent after:transition-all [&.active]:text-[var(--fx-accent-cyan)] [&.active]:after:bg-[var(--fx-accent-cyan)] [&.active]:after:shadow-[var(--fx-shadow-glow-sm)]";
+
     return html`
       <nav
-        class="hidden lg:flex w-full bg-zinc-900/90 backdrop-blur-md items-center justify-center gap-8 py-4 shrink-0 z-50 relative"
+        class="hidden lg:flex w-full bg-[var(--fx-bg-glass)] backdrop-blur-xl border-b border-[var(--fx-border-subtle)] shadow-[0_8px_28px_rgba(2,6,14,0.45)] items-center justify-center gap-6 xl:gap-8 px-6 py-3 shrink-0 z-50 relative"
       >
-        <div class="flex flex-col items-center justify-center">
-          <div class="h-8">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="h-9 flex items-center">
             <img
-              class="block h-full aspect-[960/220]"
+              class="block h-full aspect-[960/220] drop-shadow-[0_0_12px_rgba(0,200,255,0.22)]"
               src=${assetUrl("images/FrontierXLogo.svg")}
               alt="FrontierX"
             />
           </div>
-          <div
-            id="game-version"
-            class="l-header__highlightText text-center"
-          ></div>
+          <div id="game-version" class="fx-version-pill"></div>
         </div>
         <button
-          class="nav-menu-item ${currentPage === "page-play"
-            ? "active"
-            : ""} text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+          class="${navItemClass} ${currentPage === "page-play" ? "active" : ""}"
           data-page="page-play"
           data-i18n="main.play"
         ></button>
         <!-- Desktop Navigation Menu Items -->
         <div class="relative">
           <button
-            class="nav-menu-item ${currentPage === "page-news"
+            class="${navItemClass} ${currentPage === "page-news"
               ? "active"
-              : ""} text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+              : ""}"
             data-page="page-news"
             data-i18n="main.news"
             @click=${this._notifications.onNewsClick}
@@ -85,19 +83,19 @@ export class DesktopNavBar extends LitElement {
           ${this._notifications.showNewsDot()
             ? html`
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-crimson)] rounded-full animate-ping"
                 ></span>
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-crimson)] rounded-full"
                 ></span>
               `
             : ""}
         </div>
         <div class="relative no-crazygames">
           <button
-            class="nav-menu-item ${currentPage === "page-item-store"
+            class="${navItemClass} ${currentPage === "page-item-store"
               ? "active"
-              : ""} text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+              : ""}"
             data-page="page-item-store"
             data-i18n="main.store"
             @click=${this._notifications.onStoreClick}
@@ -105,39 +103,39 @@ export class DesktopNavBar extends LitElement {
           ${this._notifications.showStoreDot()
             ? html`
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-ping"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-crimson)] rounded-full animate-ping"
                 ></span>
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-crimson)] rounded-full"
                 ></span>
               `
             : ""}
         </div>
         <button
-          class="nav-menu-item ${currentPage === "page-inventory"
+          class="${navItemClass} ${currentPage === "page-inventory"
             ? "active"
-            : ""} text-white/70 hover:text-malibu-blue font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue"
+            : ""}"
           data-page="page-inventory"
           data-i18n="main.inventory"
         ></button>
         <button
-          class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+          class="${navItemClass}"
           data-page="page-settings"
           data-i18n="main.settings"
         ></button>
         <button
-          class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+          class="${navItemClass}"
           data-page="page-leaderboard"
           data-i18n="main.leaderboard"
         ></button>
         <button
-          class="no-crazygames nav-menu-item text-white/70 hover:text-blue-500 font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-blue-500"
+          class="no-crazygames ${navItemClass}"
           data-page="page-clan"
           data-i18n="main.clans"
         ></button>
         <div class="relative">
           <button
-            class="nav-menu-item text-white/70 hover:text-malibu-blue  font-medium tracking-wider uppercase cursor-pointer transition-colors [&.active]:text-malibu-blue "
+            class="${navItemClass}"
             data-page="page-help"
             data-i18n="main.help"
             @click=${this._notifications.onHelpClick}
@@ -145,17 +143,17 @@ export class DesktopNavBar extends LitElement {
           ${this._notifications.showHelpDot()
             ? html`
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full animate-ping"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-gold)] rounded-full animate-ping"
                 ></span>
                 <span
-                  class="absolute -top-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full"
+                  class="absolute -top-0.5 -right-2 w-2 h-2 bg-[var(--fx-signal-gold)] rounded-full"
                 ></span>
               `
             : ""}
         </div>
         <button
           id="nav-account-button"
-          class="nav-menu-item relative h-10 rounded-full overflow-hidden flex items-center justify-center gap-2 px-3 bg-transparent border border-white/20 text-white/80 hover:text-white cursor-pointer transition-colors [&.active]:text-white"
+          class="nav-menu-item relative h-10 rounded-full overflow-hidden flex items-center justify-center gap-2 px-3.5 bg-[var(--fx-bg-surface)]/80 border border-[var(--fx-border-subtle)] text-[var(--fx-text-secondary)] hover:text-[var(--fx-text-primary)] hover:border-[var(--fx-border-strong)] hover:bg-[var(--fx-bg-surface-elevated)] cursor-pointer transition-all [&.active]:border-[var(--fx-accent-cyan)] [&.active]:text-[var(--fx-text-primary)] [&.active]:shadow-[var(--fx-shadow-glow-sm)]"
           data-page="page-account"
           data-i18n-aria-label="main.account"
           data-i18n-title="main.account"
@@ -169,7 +167,7 @@ export class DesktopNavBar extends LitElement {
           />
           <span
             id="nav-account-loading-spinner"
-            class="w-4 h-4 border-2 border-white/30 border-t-white/80 rounded-full animate-spin"
+            class="w-4 h-4 border-2 border-[var(--fx-accent-sky)]/30 border-t-[var(--fx-accent-cyan)] rounded-full animate-spin"
             aria-hidden="true"
           ></span>
           <svg
@@ -189,11 +187,11 @@ export class DesktopNavBar extends LitElement {
           </svg>
           <span
             id="nav-account-email-badge"
-            class="hidden absolute bottom-1 right-1 w-4 h-4 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center"
+            class="hidden absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[var(--fx-bg-canvas)]/90 border border-[var(--fx-border-subtle)] flex items-center justify-center"
             aria-hidden="true"
           >
             <svg
-              class="w-2.5 h-2.5 text-white/80"
+              class="w-2.5 h-2.5 text-[var(--fx-accent-sky)]"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="none"
@@ -209,7 +207,7 @@ export class DesktopNavBar extends LitElement {
           </span>
           <span
             id="nav-account-signin-text"
-            class="hidden text-xs font-bold tracking-widest"
+            class="hidden font-display text-xs font-bold tracking-[0.12em] uppercase"
             data-i18n="main.sign_in"
           >
           </span>

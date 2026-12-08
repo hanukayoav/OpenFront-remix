@@ -15,12 +15,9 @@ export function formatViewers(n: number): string {
   return `${(n / 1_000_000).toFixed(1)}M`;
 }
 
-// Homepage "Streaming Now" panel: a fixed-size bubble showing who is live playing
-// OpenFront, fed by the shared streams feed. Every entry has been verified live
-// server-side (Twitch via Helix, YouTube via videos.list), so nothing here decides
-// liveness or fetches from a platform to find out. Streamers are compact cards in a
-// horizontal slider, so the bubble never grows with the count. Stays hidden until there
-// is a live stream, so the sibling news box keeps the full row when nobody is live.
+// Homepage "Streaming Now" panel showing who is live playing FrontierX, fed by
+// the shared streams feed. Every entry is verified live on the server, so this
+// panel stays hidden until at least one stream is active.
 @customElement("streaming-now")
 export class StreamingNow extends LitElement {
   @state() private streams: LiveStream[] = [];
@@ -85,17 +82,19 @@ export class StreamingNow extends LitElement {
         }
       </style>
       <div
-        class="flex flex-col bg-surface px-2 py-2 border-y border-white/10 sm:h-full sm:flex-1 sm:justify-center sm:border-y-0 sm:rounded-xl sm:px-3 sm:py-2"
+        class="fx-panel flex flex-col px-2.5 py-2.5 border-y border-[var(--fx-border-subtle)] sm:h-full sm:flex-1 sm:justify-center sm:border sm:rounded-xl sm:px-3.5 sm:py-3"
       >
         <div class="mb-2 flex items-center gap-2">
-          <span class="h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
           <span
-            class="text-xs font-bold uppercase tracking-wider text-white/70"
+            class="h-2 w-2 animate-pulse rounded-full bg-[var(--fx-signal-crimson)]"
+          ></span>
+          <span
+            class="font-display text-xs font-bold uppercase tracking-[0.1em] text-[var(--fx-text-primary)]"
           >
             ${translateText("streaming_now.title")}
           </span>
           <span
-            class="ml-auto text-[11px] text-white/40"
+            class="ml-auto font-mono text-[11px] tabular-nums text-[var(--fx-text-muted)]"
             title="${count}"
             aria-label="${count}"
             >${count}</span
@@ -139,11 +138,13 @@ export class StreamingNow extends LitElement {
           </span>
         </div>
         <div
-          class="w-full truncate text-[11px] font-medium text-white transition-colors group-hover:text-blue-300"
+          class="w-full truncate text-[11px] font-medium text-[var(--fx-text-primary)] transition-colors group-hover:text-[var(--fx-accent-sky)]"
         >
           ${s.displayName}
         </div>
-        <div class="w-full truncate text-[10px] text-white/50">
+        <div
+          class="w-full truncate font-mono text-[10px] tabular-nums text-[var(--fx-text-muted)]"
+        >
           ${translateText("streaming_now.viewers", {
             count: formatViewers(s.viewers),
           })}

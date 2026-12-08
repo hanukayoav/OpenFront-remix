@@ -1,8 +1,8 @@
 /**
- * OpenFront Avatar Customizer Component
+ * FrontierX Avatar Customiser Component
  *
- * Provides a compact, responsive lobby UI for customizing the player's avatar
- * (skin tone, shirt colour, and hair colour) with real-time canvas preview.
+ * Provides a compact, responsive lobby UI for customising the player avatar
+ * (skin tone, shirt colour, and hair colour) with a live canvas preview.
  */
 
 import { LitElement, html } from "lit";
@@ -138,24 +138,24 @@ export class AvatarCustomizer extends LitElement {
     return html`
       <div
         id="avatar-customizer-root"
-        class="bg-surface/90 border border-white/10 rounded-xl p-3 flex flex-col sm:flex-row items-center gap-4 text-white"
+        class="fx-panel rounded-xl p-3.5 flex flex-col sm:flex-row items-center gap-4 text-[var(--fx-text-primary)]"
       >
         <!-- Character Live Preview -->
-        <div class="flex flex-col items-center gap-1 shrink-0">
+        <div class="flex flex-col items-center gap-1.5 shrink-0">
           <canvas
             id="avatar-preview-canvas"
             width="64"
             height="64"
-            class="rounded-full shadow-md shadow-black/40"
+            class="rounded-full ring-1 ring-[var(--fx-border-strong)] shadow-md shadow-black/40"
           ></canvas>
-          <span class="text-[10px] tracking-wide text-white/60 font-semibold uppercase">Capital Avatar</span>
+          <span class="font-display text-[10px] tracking-[0.12em] text-[var(--fx-accent-sky)] font-semibold uppercase">Capital Avatar</span>
         </div>
 
         <!-- Palette Swatch Selectors -->
         <div class="flex flex-col gap-2 flex-1 min-w-0 w-full">
           <!-- Skin Tone Row -->
           <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-white/70 w-12 shrink-0">Skin:</span>
+            <span class="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fx-text-secondary)] w-12 shrink-0">Skin:</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${AVATAR_SKIN_PRESETS.map(
                 (color) => html`
@@ -163,7 +163,7 @@ export class AvatarCustomizer extends LitElement {
                     type="button"
                     title="${color}"
                     style="background-color: ${color};"
-                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.skinTone === color ? 'ring-2 ring-white ring-offset-1 ring-offset-slate-900 scale-110' : 'opacity-80'}"
+                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.skinTone === color ? 'ring-2 ring-[var(--fx-accent-cyan)] ring-offset-1 ring-offset-[#0b1626] scale-110' : 'opacity-85 hover:opacity-100'}"
                     @click=${() => this.setSkin(color)}
                   ></button>
                 `,
@@ -173,7 +173,7 @@ export class AvatarCustomizer extends LitElement {
 
           <!-- Shirt Colour Row -->
           <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-white/70 w-12 shrink-0">Shirt:</span>
+            <span class="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fx-text-secondary)] w-12 shrink-0">Shirt:</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${AVATAR_SHIRT_PRESETS.map(
                 (color) => html`
@@ -181,7 +181,7 @@ export class AvatarCustomizer extends LitElement {
                     type="button"
                     title="${color}"
                     style="background-color: ${color};"
-                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.shirtColor === color ? 'ring-2 ring-white ring-offset-1 ring-offset-slate-900 scale-110' : 'opacity-80'}"
+                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.shirtColor === color ? 'ring-2 ring-[var(--fx-accent-cyan)] ring-offset-1 ring-offset-[#0b1626] scale-110' : 'opacity-85 hover:opacity-100'}"
                     @click=${() => this.setShirt(color)}
                   ></button>
                 `,
@@ -191,7 +191,7 @@ export class AvatarCustomizer extends LitElement {
 
           <!-- Hair Colour Row -->
           <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-white/70 w-12 shrink-0">Hair:</span>
+            <span class="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--fx-text-secondary)] w-12 shrink-0">Hair:</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${AVATAR_HAIR_PRESETS.map(
                 (color) => html`
@@ -199,7 +199,7 @@ export class AvatarCustomizer extends LitElement {
                     type="button"
                     title="${color}"
                     style="background-color: ${color};"
-                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.hairColor === color ? 'ring-2 ring-white ring-offset-1 ring-offset-slate-900 scale-110' : 'opacity-80'}"
+                    class="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110 active:scale-95 ${this.config.hairColor === color ? 'ring-2 ring-[var(--fx-accent-cyan)] ring-offset-1 ring-offset-[#0b1626] scale-110' : 'opacity-85 hover:opacity-100'}"
                     @click=${() => this.setHair(color)}
                   ></button>
                 `,

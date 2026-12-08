@@ -9,6 +9,12 @@
     <title data-i18n="main.title">FrontierX (ALPHA)</title>
     <link rel="manifest" href="<%- manifestHref %>" />
     <link rel="icon" type="image/svg+xml" href="<%- faviconHref %>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
 
     <!-- Preload styles -->
     <style>
@@ -47,18 +53,18 @@
     <link rel="canonical" href="<%- canonicalUrl %>" />
     <meta
       name="description"
-      content="Conquer the world in FrontierX! Expand your nation, eliminate opponents, and dominate the map in this fast-paced tactical strategy battle royale."
+      content="Conquer the world in FrontierX! Expand your nation, eliminate opponents, and dominate the map in this rapid tactical strategy battle royale."
     />
 
     <!-- Open Graph -->
     <meta property="og:url" content="<%- canonicalUrl %>" />
     <meta
       property="og:title"
-      content="FrontierX - Tactical Strategy Battle Royale"
+      content="FrontierX | Tactical Strategy Battle Royale"
     />
     <meta
       property="og:description"
-      content="Conquer the world in FrontierX! Expand your nation, eliminate opponents, and dominate the map in this fast-paced tactical strategy battle royale."
+      content="Conquer the world in FrontierX! Expand your nation, eliminate opponents, and dominate the map in this rapid tactical strategy battle royale."
     />
     <meta property="og:image" content="<%- gameplayScreenshotUrl %>" />
     <meta property="og:type" content="game" />
@@ -111,7 +117,7 @@
     <script>
       window.googletag = window.googletag || { cmd: [] };
       googletag.cmd.push(function () {
-        googletag.pubads().set("page_url", "http://openfront.io ");
+        googletag.pubads().set("page_url", "<%- canonicalUrl %>");
       });
     </script>
 
@@ -147,24 +153,25 @@
   </head>
 
   <body
-    class="h-full select-none font-sans min-h-screen bg-neutral-800 transition-opacity duration-300 ease-in-out flex flex-row overflow-hidden"
+    class="h-full select-none font-sans min-h-screen bg-[var(--fx-bg-canvas)] text-[var(--fx-text-primary)] transition-opacity duration-300 ease-in-out flex flex-row overflow-hidden"
   >
     <div id="hex-grid" class="fixed inset-0 -z-50 pointer-events-none">
       <div
         id="background-layer"
-        class="absolute inset-x-0 top-0 -bottom-[4cm] bg-cover opacity-30 [filter:brightness(1.0)] dark:[filter:sepia(0.2)_saturate(1.2)_hue-rotate(180deg)_brightness(0.9)]"
+        class="absolute inset-x-0 top-0 -bottom-[4cm] bg-cover opacity-35 [filter:saturate(1.08)_brightness(0.88)]"
         style="
           background-image: var(--background-image-url);
           background-position: center top;
         "
       ></div>
+      <div aria-hidden="true" class="fx-atmosphere absolute inset-0"></div>
       <div
         class="absolute inset-0 bg-center bg-no-repeat bg-contain hidden lg:block"
-        style="background-image: var(--desktop-logo-image-url); opacity: 0.5"
+        style="background-image: var(--desktop-logo-image-url); opacity: 0.45"
       ></div>
       <div
         class="absolute inset-0 bg-center bg-no-repeat bg-contain lg:hidden"
-        style="background-image: var(--mobile-logo-image-url); opacity: 0.5"
+        style="background-image: var(--mobile-logo-image-url); opacity: 0.22"
       ></div>
     </div>
 
@@ -172,14 +179,14 @@
 
     <div
       id="mobile-menu-backdrop"
-      class="lg:hidden! in-[.in-game]:hidden hidden pointer-events-none [&.open]:block [&.open]:pointer-events-auto [&.open]:fixed [&.open]:inset-0 [&.open]:bg-black/60 [&.open]:z-[40000] transition-opacity"
+      class="lg:hidden! in-[.in-game]:hidden hidden pointer-events-none [&.open]:block [&.open]:pointer-events-auto [&.open]:fixed [&.open]:inset-0 [&.open]:bg-black/70 [&.open]:backdrop-blur-xs [&.open]:z-[40000] transition-opacity"
       role="presentation"
       aria-hidden="true"
     ></div>
 
     <mobile-nav-bar
       id="sidebar-menu"
-      class="peer [.in-game_&]:hidden z-[40001] fixed left-0 top-0 h-full flex flex-col justify-start overflow-visible bg-black/70 backdrop-blur-xl border-r border-white/10 transition-transform duration-500 ease-out transform -translate-x-full w-[70%] [&.open]:translate-x-0 lg:hidden"
+      class="peer [.in-game_&]:hidden z-[40001] fixed left-0 top-0 h-full flex flex-col justify-start overflow-visible bg-[var(--fx-bg-glass)] backdrop-blur-xl border-r border-[var(--fx-border-subtle)] transition-transform duration-500 ease-out transform -translate-x-full w-[72%] max-w-[320px] [&.open]:translate-x-0 lg:hidden"
       role="dialog"
       data-i18n-aria-label="main.menu"
     ></mobile-nav-bar>

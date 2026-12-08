@@ -26,7 +26,7 @@
     "enabled": "Activat"
   },
   "main": {
-    "title": "OpenFront (ALFA)",
+    "title": "FrontierX (ALFA)",
     "login_discord": "Inicia sessió amb Discord",
     "sign_in": "Iniciar sessió",
     "discord_avatar_alt": "Foto de perfil Discord",
@@ -64,7 +64,7 @@
     "copied_to_clipboard": "Informació copiada en el porta-retalls! Sigues lliure de compartir-la en el nostre Discord si necessites ajuda.",
     "os": "OS",
     "device_pixel_ratio": "Ràtio de píxels del dispositiu",
-    "chromium_tip": "OpenFront funciona millor en navegadors Chromium.",
+    "chromium_tip": "FrontierX funciona millor en navegadors Chromium.",
     "hardware_acceleration_tip": "Assegura't que l'acceleració de maquinari estigui habilitada a la configuració del teu navegador per a un rendiment òptim.",
     "renderer": "Rendidor",
     "max_texture_size": "Mida màxima de la textura",
@@ -84,7 +84,7 @@
   },
   "help_modal": {
     "video_tutorial": "Vídeo Tutorial",
-    "video_tutorial_title": "Tutorial de OpenFront.io",
+    "video_tutorial_title": "Tutorial de FrontierX",
     "hotkeys": "Tecles d'accés ràpid",
     "table_key": "Clau",
     "table_action": "Acció",
@@ -165,7 +165,7 @@
     "build_mirv": "MIRV",
     "build_mirv_desc": "La bomba més poderosa del joc. Es trenca en nombroses bombes petites que cobriran un vast terreny. Només danya al jugador que has seleccionat. Surt del Llançador de Míssils més proper i cau a on has clicat per llançar-la.",
     "player_icons": "Icones de jugador",
-    "troubleshooting_desc": "Si experimenteu problemes de rendiment, bloquejos o altres problemes mentre jugueu a OpenFront, visiteu la nostra pàgina de resolució de problemes per obtenir ajuda per diagnosticar i solucionar els problemes més comuns:",
+    "troubleshooting_desc": "Si experimenteu problemes de rendiment, bloquejos o altres problemes mentre jugueu a FrontierX, visiteu la nostra pàgina de resolució de problemes per obtenir ajuda per diagnosticar i solucionar els problemes més comuns:",
     "icon_desc": "Exemples d'algunes de les icones del joc que trobaràs i què volen dir:",
     "icon_crown": "Corona - Número 1. Aquest és el jugador número u de la classificació.",
     "icon_traitor": "Escut trencat - Traïdor. Aquest jugador ha atacat un aliat.",

@@ -17,19 +17,19 @@ export class GameStartingModal extends LitElement {
     const isVisible = this.isVisible;
     return html`
       <div
-        class="fixed inset-0 bg-black/60 backdrop-blur-[6px] z-[9998] transition-all duration-300 ${isVisible
+        class="fixed inset-0 bg-[#040912]/75 backdrop-blur-[6px] z-[9998] transition-all duration-300 ${isVisible
           ? "opacity-100 visible"
           : "opacity-0 invisible pointer-events-none"}"
       ></div>
       <div
-        class="fixed top-1/2 left-1/2 bg-zinc-900/95 backdrop-blur-xl border border-white/10 p-7 rounded-2xl z-[9999] shadow-2xl text-white w-[92vw] max-w-[460px] text-center transition-all duration-300 -translate-x-1/2 ${isVisible
+        class="fx-panel-elevated fixed top-1/2 left-1/2 backdrop-blur-xl p-7 rounded-2xl z-[9999] text-[var(--fx-text-primary)] w-[92vw] max-w-[460px] text-center transition-all duration-300 -translate-x-1/2 ${isVisible
           ? "opacity-100 visible -translate-y-1/2"
           : "opacity-0 invisible -translate-y-[48%] pointer-events-none"}"
       >
         <!-- Concept A Shield Emblem -->
         <div class="flex justify-center mb-4">
           <div
-            class="w-24 h-24 relative drop-shadow-[0_0_20px_rgba(0,132,209,0.5)]"
+            class="w-24 h-24 relative drop-shadow-[0_0_20px_rgba(0,200,255,0.45)]"
           >
             <img
               src=${assetUrl("images/FrontierXEmblem.svg")}
@@ -39,51 +39,49 @@ export class GameStartingModal extends LitElement {
           </div>
         </div>
 
-        <!-- Title & Version -->
-        <div class="flex items-center justify-center gap-2 mb-1">
-          <span class="text-2xl font-black tracking-wider uppercase text-white">
+        <!-- Title and Version -->
+        <div class="flex items-center justify-center gap-2.5 mb-1">
+          <span
+            class="font-display text-2xl font-bold tracking-[0.08em] uppercase text-[var(--fx-text-primary)]"
+          >
             Frontier<span
-              class="text-transparent bg-clip-text bg-gradient-to-r from-hex-cyan to-malibu-blue drop-shadow-[0_0_8px_rgba(0,200,255,0.6)]"
+              class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--fx-accent-cyan)] to-[var(--fx-accent-primary)] drop-shadow-[0_0_8px_rgba(0,200,255,0.6)]"
               >X</span
             >
           </span>
-          <span
-            class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-malibu-blue/20 border border-hex-cyan/40 text-hex-cyan tracking-widest"
-          >
-            ${DISPLAY_APP_VERSION}
-          </span>
+          <span class="fx-version-pill"> ${DISPLAY_APP_VERSION} </span>
         </div>
         <div
-          class="text-[11px] font-bold tracking-[0.25em] uppercase text-white/50 mb-5"
+          class="font-mono text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--fx-signal-gold)] mb-5"
         >
           Tactical Command Shield
         </div>
 
-        <!-- Loading Progress Bar & Status -->
+        <!-- Loading Progress Bar and Status -->
         <div
-          class="w-full bg-white/10 rounded-full h-2 overflow-hidden mb-3 relative"
+          class="w-full bg-[var(--fx-bg-canvas)]/80 border border-[var(--fx-border-subtle)] rounded-full h-2 overflow-hidden mb-3 relative"
         >
           <div
-            class="bg-gradient-to-r from-malibu-blue via-aquarius to-white h-full rounded-full w-full animate-pulse shadow-[0_0_12px_rgba(0,200,255,0.8)]"
+            class="bg-gradient-to-r from-[var(--fx-accent-primary)] via-[var(--fx-accent-cyan)] to-[var(--fx-text-primary)] h-full rounded-full w-full animate-pulse shadow-[0_0_12px_rgba(0,200,255,0.8)]"
           ></div>
         </div>
         <div
-          class="flex items-center justify-center gap-2 text-sm font-semibold text-aquarius mb-5"
+          class="flex items-center justify-center gap-2 text-sm font-semibold text-[var(--fx-accent-sky)] mb-5"
         >
           <span
-            class="w-2 h-2 rounded-full bg-hex-cyan shadow-[0_0_8px_#00c8ff] animate-ping"
+            class="w-2 h-2 rounded-full bg-[var(--fx-accent-cyan)] shadow-[0_0_8px_#00c8ff] animate-ping"
           ></span>
           <span>${translateText("game_starting_modal.title")}</span>
         </div>
 
-        <!-- Licensing, Open-Source & Contributor Attribution (Section 7 Safeguard) -->
-        <div class="border-t border-white/10 pt-4 mt-2">
+        <!-- Licensing, open source, and contributor attribution -->
+        <div class="border-t border-[var(--fx-border-subtle)] pt-4 mt-2">
           <div
-            class="text-[11px] font-medium tracking-wider uppercase text-white/40 mb-1"
+            class="text-[11px] font-medium tracking-wider uppercase text-[var(--fx-text-muted)] mb-1"
           >
             © OpenFront and Contributors
           </div>
-          <p class="text-xs text-white/35 mb-2 leading-relaxed">
+          <p class="text-xs text-[var(--fx-text-muted)] mb-2 leading-relaxed">
             FrontierX is an independent game based on OpenFront.
             ${translateText("game_starting_modal.code_license")}
           </p>
@@ -91,7 +89,7 @@ export class GameStartingModal extends LitElement {
             href="https://github.com/openfrontio/OpenFrontIO/blob/main/CREDITS.md"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-block text-xs font-semibold tracking-wider uppercase text-malibu-blue no-underline transition-colors duration-200 hover:text-aquarius"
+            class="inline-block font-display text-xs font-semibold tracking-[0.08em] uppercase text-[var(--fx-accent-sky)] no-underline transition-colors duration-200 hover:text-[var(--fx-text-primary)]"
           >
             ${translateText("game_starting_modal.credits")}
           </a>

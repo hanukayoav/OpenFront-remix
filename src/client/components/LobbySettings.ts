@@ -1,12 +1,12 @@
 /**
- * OpenFront Custom Match Mutator Panel (LobbySettings)
+ * FrontierX Custom Match Mutator Panel (LobbySettings)
  *
  * Provides a sleek, collapsible mutators panel in the pregame lobby screen:
- * - Match Pace: 1x (Standard), 1.5x (Tactical Sprint), 2x (Turbo Chaos).
- *   Multiplies global troop generation rates and unit movement speeds.
- * - Drop Frequency: Normal (45s intervals), Rapid (20s intervals), Extreme (3 crates active simultaneously).
- * - Sudden Death Timer: 3 Minutes, 5 Minutes, or Unlimited Domination.
- * - LocalStorage Persistence: Keeps preferred modifier selections saved across sessions.
+ * 1. Match Pace: 1x (Standard), 1.5x (Tactical Sprint), 2x (Turbo Chaos).
+ *    Multiplies global troop generation rates and unit movement speeds.
+ * 2. Drop Frequency: Normal (45s intervals), Rapid (20s intervals), Extreme (3 crates active simultaneously).
+ * 3. Sudden Death Timer: 3 Minutes, 5 Minutes, or Unlimited Domination.
+ * 4. LocalStorage Persistence: Keeps preferred modifier selections saved across sessions.
  */
 
 import { LitElement, html } from "lit";
@@ -131,49 +131,49 @@ export class LobbyMutatorsPanel extends LitElement {
 
     return html`
       <div
-        class="w-full bg-slate-900/90 border border-white/15 rounded-xl shadow-xl backdrop-blur-md overflow-hidden transition-all duration-200 text-white font-sans text-xs"
+        class="fx-panel w-full rounded-xl backdrop-blur-md overflow-hidden transition-all duration-200 text-[var(--fx-text-primary)] font-sans text-xs"
       >
         <!-- Collapsible Header -->
         <button
           type="button"
           @click=${this.toggleExpanded}
-          class="w-full flex items-center justify-between p-3 bg-surface/60 hover:bg-surface/90 transition-colors text-left cursor-pointer border-b border-white/10"
+          class="w-full flex items-center justify-between gap-2 p-3 bg-[var(--fx-bg-surface)] hover:bg-[var(--fx-bg-surface-elevated)] transition-colors text-left cursor-pointer ${this.isExpanded ? "border-b border-[var(--fx-border-subtle)]" : ""}"
           aria-expanded=${this.isExpanded}
         >
-          <div class="flex items-center gap-2">
-            <span class="text-amber-400 text-sm">⚡</span>
-            <span class="font-extrabold uppercase tracking-wider text-[11px] text-white/90">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[var(--fx-signal-gold)] text-sm">⚡</span>
+            <span class="font-display font-bold uppercase tracking-[0.09em] text-xs text-[var(--fx-text-primary)]">
               Match Mutators & Modifiers
             </span>
-            <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono text-white/60">
+            <span class="px-2 py-0.5 rounded-full bg-[var(--fx-bg-canvas)]/70 border border-[var(--fx-border-subtle)] text-[10px] font-mono tabular-nums text-[var(--fx-accent-sky)]">
               ${matchPace}x Pace • ${dropFrequency} • ${suddenDeathTimer > 0 ? `${suddenDeathTimer / 60}m` : "Unlimited"}
             </span>
           </div>
 
-          <div class="flex items-center gap-1.5 text-white/50 text-[11px]">
-            <span>${this.isExpanded ? "Collapse" : "Customize"}</span>
+          <div class="flex items-center gap-1.5 shrink-0 font-display uppercase tracking-[0.08em] text-[var(--fx-text-muted)] text-[11px]">
+            <span>${this.isExpanded ? "Collapse" : "Customise"}</span>
             <span class="transform transition-transform duration-200 ${this.isExpanded ? "rotate-180" : ""}">▼</span>
           </div>
         </button>
 
         <!-- Collapsible Body -->
-        <div class="${this.isExpanded ? "flex" : "hidden"} flex-col gap-3.5 p-3.5 bg-slate-950/40">
+        <div class="${this.isExpanded ? "flex" : "hidden"} flex-col gap-3.5 p-3.5 bg-[var(--fx-bg-canvas)]/55">
           <!-- 1. Match Pace -->
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-white/80 uppercase tracking-wide text-[10px]">
+              <span class="font-display font-bold text-[var(--fx-text-primary)] uppercase tracking-[0.08em] text-[11px]">
                 Match Pace (Troop Rate & Speed)
               </span>
-              <span class="text-white/40 text-[10px]">Affects production & march speed</span>
+              <span class="text-[var(--fx-text-muted)] text-[10px]">Affects production & march speed</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 @click=${() => this.updateMutator("matchPace", 1.0)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   matchPace === 1.0
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/45 shadow-[0_0_12px_rgba(34,197,94,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 1x Standard
@@ -181,10 +181,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("matchPace", 1.5)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   matchPace === 1.5
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/45 shadow-[0_0_12px_rgba(245,185,66,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 1.5x Sprint
@@ -192,10 +192,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("matchPace", 2.0)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   matchPace === 2.0
-                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/45 shadow-[0_0_12px_rgba(239,68,68,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 2x Turbo Chaos
@@ -206,19 +206,19 @@ export class LobbyMutatorsPanel extends LitElement {
           <!-- 2. Drop Frequency -->
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-white/80 uppercase tracking-wide text-[10px]">
+              <span class="font-display font-bold text-[var(--fx-text-primary)] uppercase tracking-[0.08em] text-[11px]">
                 Supply Drop Frequency
               </span>
-              <span class="text-white/40 text-[10px]">Crate spawn cadence & cap</span>
+              <span class="text-[var(--fx-text-muted)] text-[10px]">Crate spawn cadence & cap</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 @click=${() => this.updateMutator("dropFrequency", "normal")}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   dropFrequency === "normal"
-                    ? "bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-[0_0_12px_rgba(59,130,246,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-[var(--fx-accent-primary)]/25 text-[var(--fx-accent-sky)] border-[var(--fx-border-strong)] shadow-[var(--fx-shadow-glow-sm)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 Normal (45s)
@@ -226,10 +226,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("dropFrequency", "rapid")}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   dropFrequency === "rapid"
-                    ? "bg-purple-500/20 text-purple-300 border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-cyan-500/20 text-cyan-200 border-cyan-400/50 shadow-[var(--fx-shadow-glow-sm)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 Rapid (20s)
@@ -237,10 +237,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("dropFrequency", "extreme")}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   dropFrequency === "extreme"
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/45 shadow-[0_0_12px_rgba(245,185,66,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 Extreme (3 Crates)
@@ -251,19 +251,19 @@ export class LobbyMutatorsPanel extends LitElement {
           <!-- 3. Sudden Death Timer -->
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-white/80 uppercase tracking-wide text-[10px]">
+              <span class="font-display font-bold text-[var(--fx-text-primary)] uppercase tracking-[0.08em] text-[11px]">
                 Sudden Death Limit
               </span>
-              <span class="text-white/40 text-[10px]">Match duration cap</span>
+              <span class="text-[var(--fx-text-muted)] text-[10px]">Match duration cap</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 @click=${() => this.updateMutator("suddenDeathTimer", 0)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   suddenDeathTimer === 0
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/45 shadow-[0_0_12px_rgba(34,197,94,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 Unlimited
@@ -271,10 +271,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("suddenDeathTimer", 180)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   suddenDeathTimer === 180
-                    ? "bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/45 shadow-[0_0_12px_rgba(245,185,66,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 3 Minutes
@@ -282,10 +282,10 @@ export class LobbyMutatorsPanel extends LitElement {
               <button
                 type="button"
                 @click=${() => this.updateMutator("suddenDeathTimer", 300)}
-                class="py-1.5 px-2 rounded-lg font-bold border transition-all text-center cursor-pointer ${
+                class="py-1.5 px-2 rounded-lg font-display font-bold border transition-all text-center cursor-pointer ${
                   suddenDeathTimer === 300
-                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.2)]"
-                    : "bg-surface/40 hover:bg-surface/70 text-white/70 border-white/10"
+                    ? "bg-rose-500/20 text-rose-300 border-rose-500/45 shadow-[0_0_12px_rgba(239,68,68,0.2)]"
+                    : "bg-[var(--fx-bg-surface)]/70 hover:bg-[var(--fx-bg-surface-elevated)] text-[var(--fx-text-secondary)] border-[var(--fx-border-subtle)]"
                 }"
               >
                 5 Minutes
