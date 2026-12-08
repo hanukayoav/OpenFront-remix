@@ -15,6 +15,7 @@ const HASHED_PUBLIC_ASSET_GLOBS = [
   "cosmetics/**/*",
   "flags/**/*",
   "fonts/**/*",
+  "frontierx/**/*",
   "icons/**/*",
   "images/**/*",
   "lang/**/*",

@@ -1,10 +1,10 @@
 /**
- * OpenFront Dual-Layer Graphics Engine - Offscreen Asset Prerendering and Caching
+ * FrontierX Dual Layer Graphics Engine: Offscreen Asset Prerendering and Caching
  *
  * Prerenders expensive visual features (glow filters, radial gradients, shadow blurs,
- * multi-path vector icons) onto hidden offscreen canvas surfaces during initialisation.
- * Eliminates native shadow blur (ctx.shadowBlur) calls and gradient recomputations
- * inside the 60 FPS dynamic frame loop to maintain solid performance on integrated GPUs.
+ * tactical vector markers) onto hidden offscreen canvas surfaces during initialisation.
+ * Eliminates native shadow blur calls and gradient recomputations inside the 60 FPS
+ * dynamic frame loop to maintain solid performance on integrated GPUs.
  */
 
 export type BoundaryGlowType = "neutral" | "friendly" | "enemy" | "self" | "gold";
@@ -74,11 +74,11 @@ export class AssetCache {
 
   private prerenderBoundaryStamps(): void {
     const presets: Record<BoundaryGlowType, { color: string; glow: string; size: number }> = {
-      neutral: { color: "#e2e8f0", glow: "rgba(226, 232, 240, 0.75)", size: 48 },
+      neutral: { color: "#b8c9de", glow: "rgba(184, 201, 222, 0.72)", size: 48 },
       friendly: { color: "#22c55e", glow: "rgba(34, 197, 94, 0.8)", size: 48 },
       enemy: { color: "#ef4444", glow: "rgba(239, 68, 68, 0.85)", size: 48 },
-      self: { color: "#38bdf8", glow: "rgba(56, 189, 248, 0.85)", size: 48 },
-      gold: { color: "#facc15", glow: "rgba(250, 204, 21, 0.85)", size: 48 },
+      self: { color: "#00c8ff", glow: "rgba(0, 200, 255, 0.85)", size: 48 },
+      gold: { color: "#f5b942", glow: "rgba(245, 185, 66, 0.88)", size: 48 },
     };
 
     for (const [key, preset] of Object.entries(presets)) {
@@ -188,34 +188,34 @@ export class AssetCache {
       ctx.ellipse(size / 2, size - 2, boxSize * 0.46, 3, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Palette configuration per crate type
-      let woodBase = "#854d0e";
-      let woodHighlight = "#a16207";
-      let metalColor = "#475569";
-      let metalHighlight = "#94a3b8";
-      let emblemColor = "#fef08a";
+      // Palette configuration per crate type aligned to Aegis Command tokens
+      let woodBase = "#0b1626";
+      let woodHighlight = "#12233b";
+      let metalColor = "#0084d1";
+      let metalHighlight = "#7cd6ff";
+      let emblemColor = "#00c8ff";
 
       if (type === "gold" || type === "late") {
-        // Radiant gold crate (#f59e0b)
-        woodBase = "#92400e";
-        woodHighlight = "#b45309";
-        metalColor = "#d97706";
-        metalHighlight = "#f59e0b";
-        emblemColor = "#fde047";
+        // Command Brass supply crate
+        woodBase = "#1e160a";
+        woodHighlight = "#382711";
+        metalColor = "#d98a1a";
+        metalHighlight = "#f5b942";
+        emblemColor = "#fde68a";
       } else if (type === "troops" || type === "early") {
-        // Electric blue crate (#3b82f6)
-        woodBase = "#1e293b";
-        woodHighlight = "#334155";
-        metalColor = "#2563eb";
-        metalHighlight = "#3b82f6";
-        emblemColor = "#60a5fa";
+        // Aegis Cobalt supply crate
+        woodBase = "#0b1626";
+        woodHighlight = "#12233b";
+        metalColor = "#0084d1";
+        metalHighlight = "#00c8ff";
+        emblemColor = "#7cd6ff";
       } else if (type === "mid") {
-        // Vibrant purple crate (#a855f7)
-        woodBase = "#3b0764";
-        woodHighlight = "#581c87";
-        metalColor = "#7e22ce";
-        metalHighlight = "#a855f7";
-        emblemColor = "#e9d5ff";
+        // Frontier Cyan and Brass tactical crate
+        woodBase = "#0c1d2e";
+        woodHighlight = "#16324f";
+        metalColor = "#00c8ff";
+        metalHighlight = "#f5b942";
+        emblemColor = "#f1f6fc";
       }
 
       // 2. Wooden box body with horizontal planks
@@ -352,14 +352,14 @@ export class AssetCache {
     const h = 22;
     const { canvas, ctx } = AssetCache.createOffscreenCanvas(w, h);
 
-    let canopyColor = "#3b82f6";
-    let canopyHighlight = "#60a5fa";
+    let canopyColor = "#0084d1";
+    let canopyHighlight = "#7cd6ff";
     if (type === "gold" || type === "late") {
-      canopyColor = "#d97706";
-      canopyHighlight = "#fde047";
+      canopyColor = "#d98a1a";
+      canopyHighlight = "#f5b942";
     } else if (type === "mid") {
-      canopyColor = "#7e22ce";
-      canopyHighlight = "#c084fc";
+      canopyColor = "#0084d1";
+      canopyHighlight = "#00c8ff";
     }
 
     ctx.save();
@@ -459,17 +459,17 @@ export class AssetCache {
       ctx.arc(center, center + 1.5, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Disc fill with soft gradient
+      // Disc fill with Aegis obsidian gradient
       const grad = ctx.createLinearGradient(center, center - radius, center, center + radius);
-      grad.addColorStop(0, "#1e293b");
-      grad.addColorStop(1, "#0f172a");
+      grad.addColorStop(0, "#12233b");
+      grad.addColorStop(1, "#060d18");
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(center, center, radius, 0, Math.PI * 2);
       ctx.fill();
 
       // Inner stroke
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.strokeStyle = "rgba(0, 200, 255, 0.35)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
     } finally {
@@ -486,9 +486,9 @@ export class AssetCache {
 
     ctx.save();
     try {
-      ctx.shadowColor = "#38bdf8";
+      ctx.shadowColor = "#00c8ff";
       ctx.shadowBlur = 8;
-      ctx.strokeStyle = "#38bdf8";
+      ctx.strokeStyle = "#00c8ff";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(center, center, radius, 0, Math.PI * 2);
@@ -532,9 +532,9 @@ export class AssetCache {
 
     ctx.save();
     try {
-      ctx.fillStyle = "#facc15";
+      ctx.fillStyle = "#f5b942";
       this.drawStar(ctx, 12, 12, 5, 9, 4.5);
-      ctx.strokeStyle = "#ca8a04";
+      ctx.strokeStyle = "#b4690e";
       ctx.lineWidth = 1;
       ctx.stroke();
     } finally {

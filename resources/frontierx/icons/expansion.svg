@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-exp-blade" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f6fc"/>
+      <stop offset="55%" stop-color="#7cd6ff"/>
+      <stop offset="100%" stop-color="#0084d1"/>
+    </linearGradient>
+    <linearGradient id="fx-exp-guard" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#d98a1a"/>
+    </linearGradient>
+  </defs>
+  <path d="M52 10 L46 28 L34 40 L24 30 L36 18 Z" fill="url(#fx-exp-blade)" stroke="#060d18" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M52 10 L35 27" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 32 L32 46 L27 51 L13 37 Z" fill="url(#fx-exp-guard)" stroke="#060d18" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M19 45 L11 53 L15 57 L23 49 Z" fill="#0b1626" stroke="#7cd6ff" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 14 L28 14 L28 26" fill="none" stroke="#00c8ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 24 L28 14" stroke="#00c8ff" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

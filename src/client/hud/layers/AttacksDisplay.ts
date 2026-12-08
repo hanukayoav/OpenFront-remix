@@ -1,5 +1,6 @@
 import { html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
+import { getFrontierXIconUrl } from "../../../core/assets/FrontierXAssets";
 import { assetUrl } from "../../../core/AssetUrls";
 import { EventBus } from "../../../core/EventBus";
 import { MessageType, PlayerType, UnitType } from "../../../core/game/Game";
@@ -25,7 +26,7 @@ import { renderTroops, translateText } from "../../Utils";
 import { GameView, PlayerView, UnitView } from "../../view";
 import { getColoredSprite } from "../SpriteLoader";
 const soldierIcon = assetUrl("images/SoldierIcon.svg");
-const swordIcon = assetUrl("images/SwordIcon.svg");
+const swordIcon = getFrontierXIconUrl("expansion");
 
 @customElement("attacks-display")
 export class AttacksDisplay extends LitElement implements Controller {

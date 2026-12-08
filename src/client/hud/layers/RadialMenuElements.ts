@@ -29,17 +29,19 @@ import {
   BuildUnitIntentEvent,
   SendUpgradeStructureIntentEvent,
 } from "../../Transport";
-const allianceIcon = assetUrl("images/AllianceIconWhite.svg");
-const boatIcon = assetUrl("images/BoatIconWhite.svg");
+import { getFrontierXIconUrl } from "../../../core/assets/FrontierXAssets";
+
+const allianceIcon = getFrontierXIconUrl("alliance");
+const boatIcon = getFrontierXIconUrl("navalTransport");
 const buildIcon = assetUrl("images/BuildIconWhite.svg");
 const chatIcon = assetUrl("images/ChatIconWhite.svg");
 const donateGoldIcon = assetUrl("images/DonateGoldIconWhite.svg");
 const donateTroopIcon = assetUrl("images/DonateTroopIconWhite.svg");
 const emojiIcon = assetUrl("images/EmojiIconWhite.svg");
 const infoIcon = assetUrl("images/InfoIcon.svg");
-const swordIcon = assetUrl("images/SwordIconWhite.svg");
-const targetIcon = assetUrl("images/TargetIconWhite.svg");
-const traitorIcon = assetUrl("images/TraitorIconWhite.svg");
+const swordIcon = getFrontierXIconUrl("expansion");
+const targetIcon = getFrontierXIconUrl("targetLock");
+const traitorIcon = getFrontierXIconUrl("truceBroken");
 const xIcon = assetUrl("images/XIcon.svg");
 const tankStrikeIcon = assetUrl("images/TankStrikeIcon.svg");
 

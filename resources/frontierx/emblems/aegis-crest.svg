@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-emb-aegis" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00c8ff"/>
+      <stop offset="55%" stop-color="#0084d1"/>
+      <stop offset="100%" stop-color="#0b1626"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 5 L53 11 L56 35 L32 59 L8 35 L11 11 Z" fill="#0b1626" stroke="url(#fx-emb-aegis)" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle cx="32" cy="26" r="11" fill="none" stroke="#7cd6ff" stroke-width="1.6" stroke-opacity="0.7"/>
+  <polygon points="18,18 24,15 46,44 40,47" fill="#00c8ff"/>
+  <polygon points="46,18 40,15 18,44 24,47" fill="#7cd6ff"/>
+  <polygon points="32,27 36,31 32,35 28,31" fill="#f1f6fc"/>
+</svg>

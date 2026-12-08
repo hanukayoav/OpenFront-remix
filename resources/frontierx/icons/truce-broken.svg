@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-truce-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="55%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <path d="M29 7 L11 13 L8 34 L27 55 L31 41 L24 33 L32 22 Z" fill="url(#fx-truce-fill)" stroke="#060d18" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M36 8 L53 13 L56 34 L36 56 L39 39 L31 32 L40 20 Z" fill="#0b1626" stroke="#ef4444" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M33 9 L26 23 L35 32 L28 43 L32 54" fill="none" stroke="#f5b942" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

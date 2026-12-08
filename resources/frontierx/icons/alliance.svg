@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-ally-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="55%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#00c8ff"/>
+    </linearGradient>
+    <linearGradient id="fx-ally-body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#112b29"/>
+      <stop offset="100%" stop-color="#060d18"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 6 L52 12 L55 34 L32 58 L9 34 L12 12 Z" fill="url(#fx-ally-body)" stroke="url(#fx-ally-rim)" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M19 31 L27 23 L32 28 L37 23 L45 31 L32 44 Z" fill="#22c55e" stroke="#f1f6fc" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="32,27 36,31 32,35 28,31" fill="#f1f6fc"/>
+  <circle cx="32" cy="15" r="2.6" fill="#00c8ff"/>
+</svg>

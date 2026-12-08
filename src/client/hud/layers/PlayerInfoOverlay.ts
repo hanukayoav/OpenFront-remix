@@ -1,5 +1,6 @@
 import { html, LitElement, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { getFrontierXIconUrl } from "../../../core/assets/FrontierXAssets";
 import { assetUrl } from "../../../core/AssetUrls";
 import { EventBus } from "../../../core/EventBus";
 import {
@@ -38,8 +39,8 @@ import { CloseRadialMenuEvent } from "./RadialMenu";
 import "./RelationSmiley";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
 const soldierIconAquarius = assetUrl("images/SoldierIconAquarius.svg");
-const allianceIcon = assetUrl("images/AllianceIcon.svg");
-const traitorIcon = assetUrl("images/TraitorIcon.svg");
+const allianceIcon = getFrontierXIconUrl("alliance");
+const traitorIcon = getFrontierXIconUrl("truceBroken");
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");

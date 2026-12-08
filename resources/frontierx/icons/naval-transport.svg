@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-nav-hull" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1ca0ec"/>
+      <stop offset="65%" stop-color="#0084d1"/>
+      <stop offset="100%" stop-color="#0b1626"/>
+    </linearGradient>
+    <linearGradient id="fx-nav-deck" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f1f6fc"/>
+      <stop offset="100%" stop-color="#7cd6ff"/>
+    </linearGradient>
+  </defs>
+  <polygon points="32,8 41,22 23,22" fill="url(#fx-nav-deck)" stroke="#060d18" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="20" y="22" width="24" height="10" rx="2" fill="#0b1626" stroke="#00c8ff" stroke-width="2.2"/>
+  <rect x="25" y="25" width="14" height="4" rx="1" fill="#f5b942"/>
+  <polygon points="8,34 56,34 48,47 16,47" fill="url(#fx-nav-hull)" stroke="#060d18" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="16" y1="39" x2="48" y2="39" stroke="#7cd6ff" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M8 53 Q16 49 24 53 T40 53 T56 53" fill="none" stroke="#00c8ff" stroke-width="3" stroke-linecap="round"/>
+</svg>

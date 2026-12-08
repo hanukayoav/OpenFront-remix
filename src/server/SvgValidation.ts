@@ -2,12 +2,18 @@ import fs from "fs";
 import path from "path";
 import { SaxesParser } from "saxes";
 import { type AssetManifest, normalizeAssetPath } from "../core/AssetUrls";
+import { getAllFrontierXSvgAssetPaths } from "../core/assets/FrontierXAssets";
 
 export const BRANDING_SVG_ASSETS = [
   "images/FrontierXEmblem.svg",
   "images/FrontierXLogo.svg",
   "images/Favicon.svg",
 ] as const;
+
+export const ALL_FRONTIERX_SVG_ASSETS: readonly string[] = [
+  ...BRANDING_SVG_ASSETS,
+  ...getAllFrontierXSvgAssetPaths(),
+];
 
 /**
  * Strictly validates that an SVG document is well-formed XML with an `<svg>`
@@ -45,7 +51,7 @@ export function validateBrandingSvgAssets(
   outDir?: string,
   assetManifest?: AssetManifest,
 ): void {
-  for (const relativePath of BRANDING_SVG_ASSETS) {
+  for (const relativePath of ALL_FRONTIERX_SVG_ASSETS) {
     let foundSource = false;
     for (const sourceDir of sourceDirs) {
       const candidate = path.join(sourceDir, relativePath);

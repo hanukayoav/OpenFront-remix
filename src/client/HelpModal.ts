@@ -1,6 +1,7 @@
 import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { translateText, TUTORIAL_VIDEO_URL } from "../client/Utils";
+import { getFrontierXIconUrl } from "../core/assets/FrontierXAssets";
 import { assetUrl } from "../core/AssetUrls";
 import { UserSettings } from "../core/game/UserSettings";
 import { BaseModal } from "./components/BaseModal";
@@ -702,21 +703,21 @@ export class HelpModal extends BaseModal {
                   </li>
                   <li class="flex items-center gap-3">
                     <img
-                      src=${assetUrl("images/BoatIconWhite.svg")}
+                      src=${getFrontierXIconUrl("navalTransport")}
                       class="w-8 h-8 scale-75 origin-left"
                     />
                     <span>${translateText("help_modal.radial_boat")}</span>
                   </li>
                   <li class="flex items-center gap-3">
                     <img
-                      src=${assetUrl("images/AllianceIconWhite.svg")}
+                      src=${getFrontierXIconUrl("alliance")}
                       class="w-8 h-8 scale-75 origin-left"
                     />
                     <span>${translateText("help_modal.info_alliance")}</span>
                   </li>
                   <li class="flex items-center gap-3">
                     <img
-                      src=${assetUrl("images/TraitorIconWhite.svg")}
+                      src=${getFrontierXIconUrl("truceBroken")}
                       class="w-8 h-8 scale-75 origin-left"
                     />
                     <span>${translateText("help_modal.ally_betray")}</span>
@@ -805,14 +806,14 @@ export class HelpModal extends BaseModal {
                     </li>
                     <li class="flex items-center gap-3">
                       <img
-                        src=${assetUrl("images/TargetIconWhite.svg")}
+                        src=${getFrontierXIconUrl("targetLock")}
                         class="w-8 h-8 scale-75 origin-left"
                       />
                       <span>${translateText("help_modal.info_target")}</span>
                     </li>
                     <li class="flex items-center gap-3">
                       <img
-                        src=${assetUrl("images/AllianceIconWhite.svg")}
+                        src=${getFrontierXIconUrl("alliance")}
                         class="w-8 h-8 scale-75 origin-left"
                       />
                       <span>${translateText("help_modal.info_alliance")}</span>
@@ -859,7 +860,7 @@ export class HelpModal extends BaseModal {
                   <ul class="space-y-3">
                     <li class="flex items-center gap-3">
                       <img
-                        src=${assetUrl("images/TraitorIconWhite.svg")}
+                        src=${getFrontierXIconUrl("truceBroken")}
                         class="w-8 h-8 scale-75 origin-left"
                       />
                       <span>${translateText("help_modal.ally_betray")}</span>

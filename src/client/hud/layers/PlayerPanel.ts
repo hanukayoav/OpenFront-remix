@@ -1,6 +1,7 @@
 import { html, LitElement } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import Countries from "resources/countries.json" with { type: "json" };
+import { getFrontierXIconUrl } from "../../../core/assets/FrontierXAssets";
 import { assetUrl } from "../../../core/AssetUrls";
 import { EventBus } from "../../../core/EventBus";
 import {
@@ -42,17 +43,18 @@ import { ChatModal } from "./ChatModal";
 import { EmojiTable } from "./EmojiTable";
 import "./PlayerModerationModal";
 import "./SendResourceModal";
-const allianceIcon = assetUrl("images/AllianceIconWhite.svg");
+
+const allianceIcon = getFrontierXIconUrl("alliance");
 const chatIcon = assetUrl("images/ChatIconWhite.svg");
 const donateGoldIcon = assetUrl("images/DonateGoldIconWhite.svg");
 const donateTroopIcon = assetUrl("images/DonateTroopIconWhite.svg");
 const emojiIcon = assetUrl("images/EmojiIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
 const stopTradingIcon = assetUrl("images/StopIconWhite.svg");
-const targetIcon = assetUrl("images/TargetIconWhite.svg");
+const targetIcon = getFrontierXIconUrl("targetLock");
 const startTradingIcon = assetUrl("images/TradingIconWhite.svg");
-const traitorIcon = assetUrl("images/TraitorIconLightRed.svg");
-const breakAllianceIcon = assetUrl("images/TraitorIconWhite.svg");
+const traitorIcon = getFrontierXIconUrl("truceBroken");
+const breakAllianceIcon = getFrontierXIconUrl("truceBroken");
 
 @customElement("player-panel")
 export class PlayerPanel extends LitElement implements Controller {

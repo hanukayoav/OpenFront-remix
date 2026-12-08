@@ -1,3 +1,4 @@
+import { getFrontierXIconUrl } from "../../../core/assets/FrontierXAssets";
 import { assetUrl } from "../../../core/AssetUrls";
 import { EventBus } from "../../../core/EventBus";
 import { PlayerActions } from "../../../core/game/Game";
@@ -18,8 +19,9 @@ import {
   MenuElementParams,
   rootMenuElement,
 } from "./RadialMenuElements";
+
 const donateTroopIcon = assetUrl("images/DonateTroopIconWhite.svg");
-const swordIcon = assetUrl("images/SwordIconWhite.svg");
+const swordIcon = getFrontierXIconUrl("expansion");
 
 import { ContextMenuEvent } from "../../InputHandler";
 
