@@ -1,6 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getApiBase, getAudience } from "../src/client/Api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getApiBase,
+  getAudience,
+  getNews,
+  getPublicConfigUrl,
+  getStreams,
+} from "../src/client/Api";
 import { ClientEnv } from "../src/client/ClientEnv";
+import { fetchCosmetics } from "../src/client/Cosmetics";
 
 function setConfig(jwtAudience: string) {
   (window as any).BOOTSTRAP_CONFIG = {
@@ -50,5 +57,40 @@ describe("getAudience / getApiBase from BOOTSTRAP_CONFIG", () => {
     setConfig("openfront.io");
     expect(getAudience()).toBe("openfront.io");
     expect(getApiBase()).toBe("https://api.openfront.io");
+    expect(getPublicConfigUrl("news.json")).toBe(
+      "https://api.openfront.io/news.json",
+    );
+  });
+});
+
+describe("FrontierX public API routing", () => {
+  it("loads all three feeds from the game host under /api", async () => {
+    setConfig("frontierx.dpdns.org");
+    const cosmetics = { patterns: {}, flags: {} };
+    const streams = {
+      verifiedAt: "1970-01-01T00:00:00.000Z",
+      featured: [],
+      live: [],
+    };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json(cosmetics))
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json(streams));
+
+    try {
+      expect(await fetchCosmetics()).toMatchObject(cosmetics);
+      expect(await getNews()).toContainEqual(
+        expect.objectContaining({ id: "firefox-performance-issues-2026" }),
+      );
+      expect(await getStreams()).toEqual(streams);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        "https://frontierx.dpdns.org/api/cosmetics.json",
+        "https://frontierx.dpdns.org/api/news.json",
+        "https://frontierx.dpdns.org/api/streams.json",
+      ]);
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 });

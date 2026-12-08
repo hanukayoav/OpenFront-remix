@@ -999,6 +999,21 @@ export function getAudience() {
   return ClientEnv.jwtAudience();
 }
 
+const frontierXHost = "frontierx.dpdns.org";
+const frontierXPublicApi = `https://${frontierXHost}/api`;
+type PublicConfig = "cosmetics.json" | "news.json" | "streams.json";
+
+export function getPublicConfigUrl(name: PublicConfig): string {
+  // FrontierX proxies its public feeds under /api on the game host.
+  if (
+    getAudience() === frontierXHost ||
+    window.location.hostname === frontierXHost
+  ) {
+    return `${frontierXPublicApi}/${name}`;
+  }
+  return `${getApiBase()}/${name}`;
+}
+
 // Check if the user's account is linked to a Discord, Google, or email account.
 export function hasLinkedAccount(
   userMeResponse: UserMeResponse | false,
@@ -1160,7 +1175,8 @@ export async function fetchTribeLeaderboard(): Promise<
 
 export async function getNews(): Promise<NewsItem[]> {
   try {
-    const res = await fetch(`${getApiBase()}/news.json`, {
+    const url = getPublicConfigUrl("news.json");
+    const res = await fetch(url, {
       headers: { Accept: "application/json" },
     });
     if (res.status !== 200) {
@@ -1171,6 +1187,11 @@ export async function getNews(): Promise<NewsItem[]> {
     const parsed = z.array(NewsItemSchema).safeParse(json);
     if (!parsed.success) {
       console.warn("getNews: Zod validation failed", parsed.error);
+      return newsItemsFallback as NewsItem[];
+    }
+    // The self-hosted FrontierX API serves an empty feed when it has no news.
+    // Keep the bundled notices available in that case.
+    if (url === `${frontierXPublicApi}/news.json` && parsed.data.length === 0) {
       return newsItemsFallback as NewsItem[];
     }
     return parsed.data;
@@ -1185,12 +1206,12 @@ export async function getNews(): Promise<NewsItem[]> {
 // the fallback is validated too. The timeout guards recurring callers (StreamsFeed polls
 // every 60s) from a fetch that never settles.
 async function getServedConfig<T>(
-  name: string,
+  name: PublicConfig,
   schema: z.ZodType<T>,
   fallback: unknown,
 ): Promise<T> {
   try {
-    const res = await fetch(`${getApiBase()}/${name}`, {
+    const res = await fetch(getPublicConfigUrl(name), {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });

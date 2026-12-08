@@ -9,7 +9,7 @@ vi.mock("../../src/client/Auth", async (importOriginal) => ({
 
 vi.mock("../../src/client/Api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/client/Api")>()),
-  getApiBase: vi.fn(() => "/api"),
+  getPublicConfigUrl: vi.fn(() => "/api/cosmetics.json"),
 }));
 
 describe("Inventory catalog retry", () => {
