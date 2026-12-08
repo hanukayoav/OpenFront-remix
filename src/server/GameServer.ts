@@ -4,7 +4,7 @@ import { Logger } from "winston";
 import WebSocket from "ws";
 import { z } from "zod";
 import { anonWordName } from "../core/AnonNames";
-import { isAdminRole } from "../core/ApiSchemas";
+import { isAdminRole, type RivalryRecord } from "../core/ApiSchemas";
 import { GameEnv } from "../core/configuration/Config";
 import { GameMode, GameType, RankedType } from "../core/game/Game";
 import {
@@ -20,6 +20,7 @@ import {
   HOSTED_LOBBY_AUTO_START_MS,
   Intent,
   LiveStats,
+  MatchRivalInfo,
   PlayerLiveStats,
   PlayerRecord,
   PublicGameType,
@@ -39,6 +40,7 @@ import { archive, finalizeGameRecord } from "./Archive";
 import { Client } from "./Client";
 import { ClientMsgRateLimiter } from "./ClientMsgRateLimiter";
 import { fetchCustomTribes } from "./CustomTribes";
+import { fetchMatchRivalries, reportMatchRivalries } from "./Rivalries";
 import { ServerEnv } from "./ServerEnv";
 import {
   noopMatchTelemetryEmitter,
@@ -141,6 +143,11 @@ export class GameServer {
   // Purchased bot tribe names drawn for this game, set when the prestart
   // fetch lands (undefined until then / on fetch failure / non-public games).
   private tribes?: Tribe[];
+
+  // Per-player cross-match rivalry records keyed by viewer publicId, fetched
+  // during prestart. Display-only and never added to GameStartInfo.
+  private rivalriesByPublicId: Record<string, RivalryRecord[]> = {};
+  private rivalriesReported = false;
 
   private kickedPersistentIds: Set<string> = new Set();
   private outOfSyncClients: Set<ClientID> = new Set();
@@ -1151,6 +1158,7 @@ export class GameServer {
     }
     this._hasPrestarted = true;
     this.fetchTribes();
+    this.fetchRivalries();
 
     const prestartMsg = ServerPrestartMessageSchema.safeParse({
       type: "prestart",
@@ -1206,6 +1214,119 @@ export class GameServer {
       .catch((error) => {
         this.log.warn(`failed to fetch custom tribes: ${error}`);
       });
+  }
+
+  private fetchRivalries(): void {
+    const publicIds = this.activeClients
+      .map((c) => c.publicId)
+      .filter((id): id is string => id !== undefined && id.length > 0);
+    if (publicIds.length < 2) {
+      return;
+    }
+    fetchMatchRivalries(publicIds)
+      .then((records) => {
+        this.rivalriesByPublicId = records;
+      })
+      .catch((error) => {
+        this.log.warn(`failed to fetch match rivalries: ${error}`);
+      });
+  }
+
+  private rivalsFor(viewer: Client): MatchRivalInfo[] | undefined {
+    const viewerPublicId = viewer.publicId;
+    if (!viewerPublicId) {
+      return undefined;
+    }
+    const records = this.rivalriesByPublicId[viewerPublicId];
+    if (!records || records.length === 0) {
+      return undefined;
+    }
+    const publicIdToClientId = new Map<string, ClientID>();
+    for (const c of this.allClients.values()) {
+      if (c.publicId) {
+        publicIdToClientId.set(c.publicId, c.clientID);
+      }
+    }
+    const rivals: MatchRivalInfo[] = [];
+    for (const record of records) {
+      const opponentClientID = publicIdToClientId.get(record.opponentPublicId);
+      if (!opponentClientID || opponentClientID === viewer.clientID) {
+        continue;
+      }
+      if (
+        this.gameConfig.anonymizeNames &&
+        !this.seesReal(viewer.clientID, opponentClientID)
+      ) {
+        continue;
+      }
+      rivals.push({
+        opponentClientID,
+        standing: record.standing,
+        matchesTogether: record.matchesTogether,
+        eliminationsByMe: record.eliminationsByMe,
+        eliminationsByThem: record.eliminationsByThem,
+        clashes: record.clashes,
+        betrayalsByMe: record.betrayalsByMe,
+        betrayalsByThem: record.betrayalsByThem,
+        revengeKills: record.revengeKills,
+      });
+    }
+    return rivals.length > 0 ? rivals : undefined;
+  }
+
+  private reportRivalriesFromWinner(winnerMsg: ClientSendWinnerMessage): void {
+    if (this.rivalriesReported) {
+      return;
+    }
+    const headToHead = winnerMsg.headToHead;
+    if (!headToHead || headToHead.length === 0) {
+      return;
+    }
+    const participants: Array<{ publicId: string; username: string }> = [];
+    const clientToPublic = new Map<ClientID, string>();
+    for (const player of this.gameStartInfo.players) {
+      const client = this.allClients.get(player.clientID);
+      if (client?.publicId) {
+        clientToPublic.set(player.clientID, client.publicId);
+        participants.push({
+          publicId: client.publicId,
+          username: player.username,
+        });
+      }
+    }
+    if (participants.length < 2) {
+      return;
+    }
+    const pairs = headToHead
+      .map((pair) => {
+        const actorPublicId = clientToPublic.get(pair.actorClientID);
+        const targetPublicId = clientToPublic.get(pair.targetClientID);
+        if (
+          !actorPublicId ||
+          !targetPublicId ||
+          actorPublicId === targetPublicId
+        ) {
+          return null;
+        }
+        return {
+          actorPublicId,
+          targetPublicId,
+          eliminations: pair.eliminations,
+          clashes: pair.clashes,
+          betrayals: pair.betrayals,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+    if (pairs.length === 0) {
+      return;
+    }
+    this.rivalriesReported = true;
+    void reportMatchRivalries({
+      gameId: this.id,
+      participants,
+      pairs,
+    });
   }
 
   private startLobbyInfoBroadcast() {
@@ -1437,6 +1558,7 @@ export class GameServer {
         });
         return;
       }
+      const rivals = this.rivalsFor(client);
       ws.send(
         JSON.stringify({
           type: "start",
@@ -1447,6 +1569,7 @@ export class GameServer {
           ),
           lobbyCreatedAt: this.createdAt,
           myClientID: client.clientID,
+          ...(rivals ? { rivals } : {}),
         } satisfies ServerStartGameMessage),
       );
     } catch (error) {
@@ -2011,6 +2134,7 @@ export class GameServer {
       },
     );
     this.archiveGame();
+    this.reportRivalriesFromWinner(this.winner);
   }
 
   // Clients each send a live stats snapshot every ~10s tagged with the turn it

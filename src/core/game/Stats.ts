@@ -1,4 +1,4 @@
-import { AllPlayersStats, ClientID } from "../Schemas";
+import { AllPlayersStats, ClientID, HeadToHeadPair } from "../Schemas";
 import { NukeType, OtherUnitType, PlayerStats } from "../StatsSchemas";
 import { Player, TerraNullius } from "./Game";
 
@@ -117,6 +117,12 @@ export interface Stats {
 
   // Record that player eliminated human victim at tick (OFM kill scoring).
   recordKill(player: Player, victim: Player, tick: number | bigint): void;
+
+  // Record a human-vs-human broken alliance for head-to-head rivalry tracking.
+  recordHeadToHeadBetrayal(breaker: Player, betrayed: Player): void;
+
+  // Deterministic head-to-head outcome summary for human players in this match.
+  headToHeadSummary(): HeadToHeadPair[];
 
   // Player's train arrives at any station, generating gold
   trainSelfTrade(player: Player, gold: number | bigint): void;

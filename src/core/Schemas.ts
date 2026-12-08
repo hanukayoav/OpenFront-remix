@@ -167,6 +167,9 @@ export type GameInfo = z.infer<typeof GameInfoSchema>;
 export type PublicGames = z.infer<typeof PublicGamesSchema>;
 export type PublicGameInfo = z.infer<typeof PublicGameInfoSchema>;
 export type PublicGameType = z.infer<typeof PublicGameTypeSchema>;
+export type RivalryStanding = z.infer<typeof RivalryStandingSchema>;
+export type MatchRivalInfo = z.infer<typeof MatchRivalInfoSchema>;
+export type HeadToHeadPair = z.infer<typeof HeadToHeadPairSchema>;
 
 export const PublicGameTypeSchema = z.enum([
   "ffa",
@@ -855,6 +858,28 @@ export const ServerPrestartMessageSchema = z.object({
   gameMapSize: z.enum(GameMapSize),
 });
 
+export const RivalryStandingSchema = z.enum(["nemesis", "rival", "quarry"]);
+
+export const MatchRivalInfoSchema = z.object({
+  opponentClientID: ID,
+  standing: RivalryStandingSchema,
+  matchesTogether: z.number().int().nonnegative(),
+  eliminationsByMe: z.number().int().nonnegative(),
+  eliminationsByThem: z.number().int().nonnegative(),
+  clashes: z.number().int().nonnegative(),
+  betrayalsByMe: z.number().int().nonnegative(),
+  betrayalsByThem: z.number().int().nonnegative(),
+  revengeKills: z.number().int().nonnegative(),
+});
+
+export const HeadToHeadPairSchema = z.object({
+  actorClientID: ID,
+  targetClientID: ID,
+  eliminations: z.number().int().nonnegative(),
+  clashes: z.number().int().nonnegative(),
+  betrayals: z.number().int().nonnegative(),
+});
+
 export const ServerStartGameMessageSchema = z.object({
   type: z.literal("start"),
   // Turns the client missed if they are late to the game.
@@ -864,6 +889,9 @@ export const ServerStartGameMessageSchema = z.object({
   // The clientID assigned to this connection by the server.
   // Absent for replays where the viewer has no player identity.
   myClientID: ID.optional(),
+  // Display-only rivalry records for this viewer against opponents in the match.
+  // Kept outside GameStartInfo so it never enters deterministic simulation state.
+  rivals: MatchRivalInfoSchema.array().max(200).optional(),
 });
 
 export const ServerDesyncSchema = z.object({
@@ -915,6 +943,7 @@ export const ClientSendWinnerSchema = z.object({
   type: z.literal("winner"),
   winner: WinnerSchema,
   allPlayersStats: AllPlayersStatsSchema,
+  headToHead: HeadToHeadPairSchema.array().max(500).optional(),
 });
 
 // A live snapshot of one human player at a given turn. Only deterministic sim

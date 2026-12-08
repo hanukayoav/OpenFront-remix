@@ -448,6 +448,23 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
       ></span>`;
     }
 
+    const rival = this.game.rivalFor(player);
+    const rivalBadgeHtml = rival
+      ? html`<span
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide shrink-0 ${rival.standing ===
+          "nemesis"
+            ? "bg-red-500/25 text-red-200 border border-red-400/50"
+            : rival.standing === "quarry"
+              ? "bg-sky-500/25 text-sky-200 border border-sky-400/50"
+              : "bg-amber-500/25 text-amber-200 border border-amber-400/50"}"
+        >
+          ${translateText(`rivalries.standing.${rival.standing}`)}
+          <span class="tabular-nums opacity-90"
+            >${rival.eliminationsByMe}-${rival.eliminationsByThem}</span
+          >
+        </span>`
+      : "";
+
     return html`
       <div class="flex items-start gap-1 lg:gap-2 p-1 lg:p-1.5">
         <!-- Left: Gold & Troop bar -->
@@ -527,8 +544,8 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
               : html`<span class="text-gray-400 text-xs font-normal"
                   >${playerType}</span
                 >`}
-            ${this.renderPlayerNameIcons(playerIcons)} ${betrayalHtml ?? ""}
-            ${allianceHtml ?? ""}
+            ${this.renderPlayerNameIcons(playerIcons)} ${rivalBadgeHtml}
+            ${betrayalHtml ?? ""} ${allianceHtml ?? ""}
           </div>
           <div class="flex gap-0.5 lg:gap-1 items-center mt-0.5">
             ${this.displayUnitCount(player, UnitType.City, cityIcon)}

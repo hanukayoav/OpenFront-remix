@@ -7,6 +7,7 @@ import {
   getSecondsUntilServerTimestamp,
   getServerNow,
   renderDuration,
+  showToast,
   translateText,
 } from "../client/Utils";
 import { assetUrl } from "../core/AssetUrls";
@@ -40,6 +41,10 @@ import "./components/LobbyConfigItem";
 import "./components/LobbyPlayerView";
 import { modalHeader } from "./components/ui/ModalHeader";
 import { nationsConfigToSlider } from "./utilities/GameConfigHelpers";
+import {
+  buildLobbyInviteUrl,
+  copyTextWithFallback,
+} from "./utilities/ShareUtils";
 
 @customElement("join-lobby-modal")
 export class JoinLobbyModal extends BaseModal {
@@ -61,6 +66,9 @@ export class JoinLobbyModal extends BaseModal {
   // the pre-join form.
   @state() private hostedLobbies: PublicGameInfo[] = [];
   @state() private hostedLobbiesLoaded = false;
+  @state() private inviteCopied = false;
+  @state() private inviteFallbackUrl: string | null = null;
+  private inviteCopiedTimer: number | null = null;
 
   private leaveLobbyOnClose = true;
   private countdownTimerId: number | null = null;
@@ -70,6 +78,37 @@ export class JoinLobbyModal extends BaseModal {
     this.hostedLobbies = lobbies.games?.hosted ?? [];
     this.hostedLobbiesLoaded = true;
   });
+
+  private handleCopyInviteLink = async () => {
+    if (!this.currentLobbyId) return;
+    const currentParams = new URLSearchParams(window.location.search);
+    const suffix = currentParams.get("s") ?? undefined;
+    const includeLobbyQuery =
+      this.isPrivateLobby() || currentParams.has("lobby");
+    const url = buildLobbyInviteUrl({
+      lobbyId: this.currentLobbyId,
+      lobbySuffix: suffix,
+      includeLobbyQuery,
+    });
+    if (!url) return;
+    const result = await copyTextWithFallback(url);
+    if (result.ok) {
+      this.inviteFallbackUrl = null;
+      this.inviteCopied = true;
+      if (this.inviteCopiedTimer !== null) {
+        window.clearTimeout(this.inviteCopiedTimer);
+      }
+      this.inviteCopiedTimer = window.setTimeout(() => {
+        this.inviteCopied = false;
+        this.inviteCopiedTimer = null;
+      }, 2500);
+      showToast(translateText("share.invite_copied_toast"), "green");
+    } else {
+      this.inviteCopied = false;
+      this.inviteFallbackUrl = url;
+      showToast(translateText("share.clipboard_blocked"), "red");
+    }
+  };
 
   private isPrivateLobby(): boolean {
     return this.gameConfig?.gameType === GameType.Private;
@@ -177,10 +216,31 @@ export class JoinLobbyModal extends BaseModal {
 
         ${html`
           <div
-            class="p-6 lg:p-6 border-t border-white/10 bg-black/60 backdrop-blur-md shrink-0 sticky bottom-0 z-10"
+            class="p-6 lg:p-6 border-t border-white/10 bg-black/60 backdrop-blur-md shrink-0 sticky bottom-0 z-10 space-y-2.5"
           >
+            ${this.inviteFallbackUrl
+              ? html`
+                  <div
+                    class="rounded-lg border border-amber-400/40 bg-black/40 p-2.5 space-y-1.5"
+                  >
+                    <p class="text-xs text-amber-200 m-0">
+                      ${translateText("share.manual_copy_hint")}
+                    </p>
+                    <input
+                      type="text"
+                      readonly
+                      .value=${this.inviteFallbackUrl}
+                      @focus=${(e: Event) =>
+                        (e.target as HTMLInputElement).select()}
+                      @click=${(e: Event) =>
+                        (e.target as HTMLInputElement).select()}
+                      class="w-full rounded bg-black/60 border border-white/15 px-2.5 py-1.5 text-xs font-mono text-white select-all"
+                    />
+                  </div>
+                `
+              : html``}
             <div
-              class="w-full px-4 py-3 rounded-xl border border-white/10 bg-white/5 flex items-center justify-between gap-3"
+              class="w-full px-4 py-3 rounded-xl border border-white/10 bg-white/5 flex flex-wrap items-center justify-between gap-3"
             >
               <div class="flex flex-col">
                 <span
@@ -189,24 +249,34 @@ export class JoinLobbyModal extends BaseModal {
                 >
                 <span class="text-sm font-bold text-white">${statusLabel}</span>
               </div>
-              ${maxPlayers > 0
-                ? html`
-                    <div
-                      class="flex items-center gap-2 text-white/80 text-xs font-bold uppercase tracking-widest"
-                    >
-                      <span>${playerCount}/${maxPlayers}</span>
-                      <svg
-                        class="w-4 h-4 text-white"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
+              <div class="flex items-center gap-3">
+                <o-button
+                  variant=${this.inviteCopied ? "secondary" : "ghost"}
+                  size="sm"
+                  .title=${this.inviteCopied
+                    ? translateText("share.invite_copied_button")
+                    : translateText("share.copy_invite_link")}
+                  @click=${this.handleCopyInviteLink}
+                ></o-button>
+                ${maxPlayers > 0
+                  ? html`
+                      <div
+                        class="flex items-center gap-2 text-white/80 text-xs font-bold uppercase tracking-widest"
                       >
-                        <path
-                          d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.972 0 004 15v3H1v-3a3 3 0 013.75-2.906z"
-                        ></path>
-                      </svg>
-                    </div>
-                  `
-                : html``}
+                        <span>${playerCount}/${maxPlayers}</span>
+                        <svg
+                          class="w-4 h-4 text-white"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path
+                            d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.972 0 004 15v3H1v-3a3 3 0 013.75-2.906z"
+                          ></path>
+                        </svg>
+                      </div>
+                    `
+                  : html``}
+              </div>
             </div>
           </div>
         `}

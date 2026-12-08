@@ -16,6 +16,10 @@ export interface StatsRow {
   key: string;
   name: string;
   clanTag?: string | null;
+  badge?: {
+    label: string;
+    tone: "nemesis" | "rival" | "quarry";
+  };
   values: ReadonlyMap<ColumnId, number>;
   emphasized?: boolean;
   pinned?: boolean;
@@ -286,7 +290,15 @@ export abstract class StatsTable extends LitElement {
     index: number,
     text: string,
     borderClass: string,
+    badge?: StatsRow["badge"],
   ) {
+    const showBadge = column.id === "player" && badge !== undefined;
+    const badgeClasses =
+      badge?.tone === "nemesis"
+        ? "bg-red-500/30 text-red-200 border border-red-400/50"
+        : badge?.tone === "quarry"
+          ? "bg-sky-500/30 text-sky-200 border border-sky-400/50"
+          : "bg-amber-500/30 text-amber-200 border border-amber-400/50";
     return html`
       <div
         class="stats-table-cell ${CELL_CLASS} ${ALIGNMENT_CLASS[
@@ -294,7 +306,19 @@ export abstract class StatsTable extends LitElement {
         ]} tabular-nums ${index > 0 ? DIVIDER_CLASS : ""} ${borderClass}"
         role="cell"
       >
-        <span class="block w-full truncate">${text}</span>
+        <span
+          class="${showBadge
+            ? "inline-flex items-center gap-1 min-w-0 max-w-full"
+            : "block w-full truncate"}"
+        >
+          <span class="truncate">${text}</span>
+          ${showBadge
+            ? html`<span
+                class="shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-semibold uppercase ${badgeClasses}"
+                >${badge.label}</span
+              >`
+            : nothing}
+        </span>
       </div>
     `;
   }
@@ -329,6 +353,7 @@ export abstract class StatsTable extends LitElement {
                 game,
               ),
               borderClass,
+              row.badge,
             ),
         )}
         <div

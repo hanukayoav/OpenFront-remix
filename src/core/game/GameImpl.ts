@@ -874,6 +874,7 @@ export class GameImpl implements Game {
     }
     if (!other.isTraitor() && !other.isDisconnected()) {
       breaker.markTraitor();
+      this.stats().recordHeadToHeadBetrayal(breaker, other);
     }
 
     this.detachAlliance(alliance);
@@ -965,6 +966,7 @@ export class GameImpl implements Game {
       type: GameUpdateType.Win,
       winner: winner === null ? undefined : this.makeWinner(winner),
       allPlayersStats,
+      headToHead: this.stats().headToHeadSummary(),
     });
   }
 

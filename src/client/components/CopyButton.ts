@@ -1,9 +1,9 @@
 import { LitElement, html, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { ClientEnv } from "src/client/ClientEnv";
 import { UserSettings } from "../../core/game/UserSettings";
 import { crazyGamesSDK } from "../CrazyGamesSDK";
 import { copyToClipboard, showToast, translateText } from "../Utils";
+import { buildLobbyInviteUrl } from "../utilities/ShareUtils";
 
 @customElement("copy-button")
 export class CopyButton extends LitElement {
@@ -25,6 +25,8 @@ export class CopyButton extends LitElement {
   @property({ type: Boolean }) compact = false;
 
   @state() private lobbyIdVisible = true;
+  @state() private recentlyCopied = false;
+  private copiedResetTimer: number | null = null;
 
   private userSettings: UserSettings = new UserSettings();
   private maskLabel = html`&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;`;
@@ -62,12 +64,20 @@ export class CopyButton extends LitElement {
     (e.currentTarget as HTMLElement).classList.remove("select-all");
   }
 
-  private async buildCopyUrl(): Promise<string> {
-    let url = `${window.location.origin}/${ClientEnv.workerPath(this.lobbyId)}/game/${this.lobbyId}`;
-    if (this.includeLobbyQuery) {
-      url += `?lobby&s=${encodeURIComponent(this.lobbySuffix)}`;
+  disconnectedCallback() {
+    if (this.copiedResetTimer !== null) {
+      window.clearTimeout(this.copiedResetTimer);
+      this.copiedResetTimer = null;
     }
-    return url;
+    super.disconnectedCallback();
+  }
+
+  private async buildCopyUrl(): Promise<string> {
+    return buildLobbyInviteUrl({
+      lobbyId: this.lobbyId,
+      lobbySuffix: this.lobbySuffix,
+      includeLobbyQuery: this.includeLobbyQuery,
+    });
   }
 
   private async resolveCopyText(): Promise<string | null> {
@@ -88,9 +98,17 @@ export class CopyButton extends LitElement {
 
     try {
       await copyToClipboard(text);
-      showToast(translateText("common.copied"), "green");
+      this.recentlyCopied = true;
+      if (this.copiedResetTimer !== null) {
+        window.clearTimeout(this.copiedResetTimer);
+      }
+      this.copiedResetTimer = window.setTimeout(() => {
+        this.recentlyCopied = false;
+        this.copiedResetTimer = null;
+      }, 2000);
+      showToast(translateText("share.invite_copied_toast"), "green");
     } catch {
-      showToast(translateText("error_modal.failed_copy"), "red");
+      showToast(translateText("share.clipboard_blocked"), "red");
     }
   }
 
@@ -104,7 +122,11 @@ export class CopyButton extends LitElement {
     const rawLabel =
       this.displayContent ??
       (this.displayText || this.lobbyId || this.copyText);
-    const label = allowMask && !this.lobbyIdVisible ? this.maskLabel : rawLabel;
+    const label = this.recentlyCopied
+      ? translateText("common.copied")
+      : allowMask && !this.lobbyIdVisible
+        ? this.maskLabel
+        : rawLabel;
     const disabledClass = canCopy ? "" : "opacity-60 cursor-not-allowed";
     const toggleDisabled = !this.lobbyId;
     const toggleClass = toggleDisabled ? "opacity-60 cursor-not-allowed" : "";

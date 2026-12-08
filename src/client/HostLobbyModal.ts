@@ -44,6 +44,10 @@ import { crazyGamesSDK } from "./CrazyGamesSDK";
 import { JoinLobbyEvent } from "./Main";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 import {
+  buildLobbyInviteUrl,
+  copyTextWithFallback,
+} from "./utilities/ShareUtils";
+import {
   getBotsForCompactMap,
   getNationsForCompactMap,
   getRandomMapType,
@@ -119,6 +123,9 @@ export class HostLobbyModal extends BaseModal {
   @state() private showSubscriptionRequired: boolean = false;
   // Server timestamp when the listed lobby auto-starts (from lobby info).
   @state() private autoStartAt: number | null = null;
+  @state() private inviteCopied = false;
+  @state() private inviteFallbackUrl: string | null = null;
+  private inviteCopiedTimer: number | null = null;
 
   @property({ attribute: false }) eventBus: EventBus | null = null;
   // Timers for debouncing slider changes
@@ -205,8 +212,41 @@ export class HostLobbyModal extends BaseModal {
     this.eventBus.on(LobbyInfoEvent, this.handleLobbyInfo);
   }
 
+  private handleCopyInviteLink = async () => {
+    if (!this.lobbyId) return;
+    const url = buildLobbyInviteUrl({
+      lobbyId: this.lobbyId,
+      lobbySuffix: this.lobbyUrlSuffix,
+      includeLobbyQuery: true,
+    });
+    if (!url) return;
+    const result = await copyTextWithFallback(url);
+    if (result.ok) {
+      this.inviteFallbackUrl = null;
+      this.inviteCopied = true;
+      if (this.inviteCopiedTimer !== null) {
+        window.clearTimeout(this.inviteCopiedTimer);
+      }
+      this.inviteCopiedTimer = window.setTimeout(() => {
+        this.inviteCopied = false;
+        this.inviteCopiedTimer = null;
+      }, 2500);
+      showToast(translateText("share.invite_copied_toast"), "green");
+    } else {
+      this.inviteCopied = false;
+      this.inviteFallbackUrl = url;
+      showToast(translateText("share.clipboard_blocked"), "red");
+    }
+  };
+
   private stopLobbyUpdates() {
     this.eventBus?.off(LobbyInfoEvent, this.handleLobbyInfo);
+    if (this.inviteCopiedTimer !== null) {
+      window.clearTimeout(this.inviteCopiedTimer);
+      this.inviteCopiedTimer = null;
+    }
+    this.inviteCopied = false;
+    this.inviteFallbackUrl = null;
   }
 
   protected renderHeaderSlot() {
@@ -617,15 +657,53 @@ export class HostLobbyModal extends BaseModal {
         </div>
 
         <!-- Player List / footer -->
-        <div class="p-6 pt-4 border-t border-white/10 bg-black/20 shrink-0">
-          <o-button
-            variant=${secondsRemaining !== null ? "warning" : "primary"}
-            width="block"
-            size="lg"
-            .title=${statusLabel}
-            ?disable=${this.lobbyStartAt === null && this.clients.length < (ClientEnv.env() === GameEnv.Dev ? 1 : 2)}
-            @click=${this.toggleGameStartTimer}
-          ></o-button>
+        <div
+          class="p-6 pt-4 border-t border-white/10 bg-black/20 shrink-0 space-y-2.5"
+        >
+          ${this.inviteFallbackUrl
+            ? html`
+                <div
+                  class="rounded-lg border border-amber-400/40 bg-black/40 p-2.5 space-y-1.5"
+                >
+                  <p class="text-xs text-amber-200 m-0">
+                    ${translateText("share.manual_copy_hint")}
+                  </p>
+                  <input
+                    type="text"
+                    readonly
+                    .value=${this.inviteFallbackUrl}
+                    @focus=${(e: Event) =>
+                      (e.target as HTMLInputElement).select()}
+                    @click=${(e: Event) =>
+                      (e.target as HTMLInputElement).select()}
+                    class="w-full rounded bg-black/60 border border-white/15 px-2.5 py-1.5 text-xs font-mono text-white select-all"
+                  />
+                </div>
+              `
+            : nothing}
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <o-button
+              variant=${this.inviteCopied ? "secondary" : "ghost"}
+              size="lg"
+              class="sm:w-auto sm:shrink-0"
+              .title=${this.inviteCopied
+                ? translateText("share.invite_copied_button")
+                : translateText("share.copy_invite_link")}
+              ?disable=${!this.lobbyId}
+              @click=${this.handleCopyInviteLink}
+            ></o-button>
+            <o-button
+              variant=${secondsRemaining !== null ? "warning" : "primary"}
+              width="block"
+              size="lg"
+              class="flex-1"
+              .title=${statusLabel}
+              ?disable=${this.lobbyStartAt === null &&
+              this.clients.length <
+                (ClientEnv.env() === GameEnv.Dev ? 1 : 2)}
+              @click=${this.toggleGameStartTimer}
+            ></o-button>
+          </div>
         </div>
 
         ${this.showSubscriptionRequired

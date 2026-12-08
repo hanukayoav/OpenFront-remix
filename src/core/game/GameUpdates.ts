@@ -1,5 +1,5 @@
 import type { NationsScenarioView } from "../nations/NationsScenario";
-import { AllPlayersStats, ClientID, Winner } from "../Schemas";
+import { AllPlayersStats, ClientID, HeadToHeadPair, Winner } from "../Schemas";
 import {
   EmojiMessage,
   GameUpdates,
@@ -358,6 +358,7 @@ export interface WinUpdate {
   type: GameUpdateType.Win;
   allPlayersStats: AllPlayersStats;
   winner: Winner;
+  headToHead?: HeadToHeadPair[];
 }
 
 export interface HashUpdate {

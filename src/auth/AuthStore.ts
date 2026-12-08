@@ -2,7 +2,12 @@ import crypto from "crypto";
 import fs from "fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "path";
-import type { UserMeResponse, UsernameStatus } from "../core/ApiSchemas";
+import type {
+  RivalryRecord,
+  UserMeResponse,
+  UsernameStatus,
+} from "../core/ApiSchemas";
+import type { RivalryStanding } from "../core/Schemas";
 
 const PUBLIC_ID_ALPHABET =
   "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -102,6 +107,93 @@ interface SessionRow {
   expires_at: number;
   used_at: number | null;
   revoked_at: number | null;
+}
+
+interface RivalryRow {
+  user_public_id: string;
+  opponent_public_id: string;
+  opponent_name: string | null;
+  matches_together: number;
+  eliminations_by_me: number;
+  eliminations_by_them: number;
+  clashes: number;
+  betrayals_by_me: number;
+  betrayals_by_them: number;
+  revenge_kills: number;
+  last_match_id: string | null;
+  last_seen_at: number;
+}
+
+export interface MatchRivalryParticipant {
+  publicId: string;
+  username: string;
+}
+
+export interface MatchRivalryPairInput {
+  actorPublicId: string;
+  targetPublicId: string;
+  eliminations: number;
+  clashes: number;
+  betrayals: number;
+}
+
+export function computeRivalryStanding(stats: {
+  eliminationsByMe: number;
+  eliminationsByThem: number;
+  clashes: number;
+  betrayalsByMe: number;
+  betrayalsByThem: number;
+}): RivalryStanding | null {
+  const hasGrudge =
+    stats.eliminationsByMe > 0 ||
+    stats.eliminationsByThem > 0 ||
+    stats.betrayalsByMe > 0 ||
+    stats.betrayalsByThem > 0 ||
+    stats.clashes >= 2;
+  if (!hasGrudge) {
+    return null;
+  }
+  if (
+    stats.eliminationsByThem > stats.eliminationsByMe ||
+    (stats.betrayalsByThem > stats.betrayalsByMe &&
+      stats.eliminationsByThem >= stats.eliminationsByMe)
+  ) {
+    return "nemesis";
+  }
+  if (
+    stats.eliminationsByMe > stats.eliminationsByThem &&
+    stats.eliminationsByMe >= 2 &&
+    stats.betrayalsByThem <= stats.betrayalsByMe
+  ) {
+    return "quarry";
+  }
+  return "rival";
+}
+
+function mapRivalryRow(row: RivalryRow): RivalryRecord | null {
+  const standing = computeRivalryStanding({
+    eliminationsByMe: row.eliminations_by_me,
+    eliminationsByThem: row.eliminations_by_them,
+    clashes: row.clashes,
+    betrayalsByMe: row.betrayals_by_me,
+    betrayalsByThem: row.betrayals_by_them,
+  });
+  if (standing === null) {
+    return null;
+  }
+  return {
+    opponentPublicId: row.opponent_public_id,
+    opponentName: row.opponent_name,
+    standing,
+    matchesTogether: row.matches_together,
+    eliminationsByMe: row.eliminations_by_me,
+    eliminationsByThem: row.eliminations_by_them,
+    clashes: row.clashes,
+    betrayalsByMe: row.betrayals_by_me,
+    betrayalsByThem: row.betrayals_by_them,
+    revengeKills: row.revenge_kills,
+    lastSeenAt: new Date(row.last_seen_at).toISOString(),
+  };
 }
 
 function sha256Hex(value: string): string {
@@ -483,6 +575,29 @@ export class AuthStore {
         user_uuid TEXT,
         archive_json TEXT NOT NULL,
         created_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS player_rivalries (
+        user_public_id TEXT NOT NULL,
+        opponent_public_id TEXT NOT NULL,
+        opponent_name TEXT,
+        matches_together INTEGER NOT NULL DEFAULT 0,
+        eliminations_by_me INTEGER NOT NULL DEFAULT 0,
+        eliminations_by_them INTEGER NOT NULL DEFAULT 0,
+        clashes INTEGER NOT NULL DEFAULT 0,
+        betrayals_by_me INTEGER NOT NULL DEFAULT 0,
+        betrayals_by_them INTEGER NOT NULL DEFAULT 0,
+        revenge_kills INTEGER NOT NULL DEFAULT 0,
+        last_match_id TEXT,
+        last_seen_at INTEGER NOT NULL,
+        PRIMARY KEY (user_public_id, opponent_public_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_rivalries_user_seen
+        ON player_rivalries(user_public_id, last_seen_at DESC);
+
+      CREATE TABLE IF NOT EXISTS rivalry_match_ingests (
+        game_id TEXT PRIMARY KEY,
+        ingested_at INTEGER NOT NULL
       );
     `);
 
@@ -1180,5 +1295,255 @@ export class AuthStore {
       removed += Number(byCount.changes);
     }
     return removed;
+  }
+
+  recordMatchRivalries(args: {
+    gameId: string;
+    participants: MatchRivalryParticipant[];
+    pairs: MatchRivalryPairInput[];
+    now?: number;
+  }): { status: "ok" | "duplicate"; updatedPairs: number } {
+    const now = args.now ?? Date.now();
+    const nameByPublicId = new Map<string, string>();
+    for (const participant of args.participants) {
+      if (participant.publicId.trim().length > 0) {
+        nameByPublicId.set(participant.publicId, participant.username);
+      }
+    }
+
+    // Aggregate per-direction deltas for each distinct unordered pair.
+    type PairDelta = {
+      a: string;
+      b: string;
+      elimAB: number;
+      elimBA: number;
+      clashes: number;
+      betrayAB: number;
+      betrayBA: number;
+    };
+    const pairMap = new Map<string, PairDelta>();
+
+    for (const pair of args.pairs) {
+      if (
+        !pair.actorPublicId ||
+        !pair.targetPublicId ||
+        pair.actorPublicId === pair.targetPublicId
+      ) {
+        continue;
+      }
+      if (pair.eliminations <= 0 && pair.clashes <= 0 && pair.betrayals <= 0) {
+        continue;
+      }
+      const [a, b] =
+        pair.actorPublicId < pair.targetPublicId
+          ? [pair.actorPublicId, pair.targetPublicId]
+          : [pair.targetPublicId, pair.actorPublicId];
+      const key = `${a}|${b}`;
+      let delta = pairMap.get(key);
+      if (!delta) {
+        delta = {
+          a,
+          b,
+          elimAB: 0,
+          elimBA: 0,
+          clashes: 0,
+          betrayAB: 0,
+          betrayBA: 0,
+        };
+        pairMap.set(key, delta);
+      }
+      if (pair.actorPublicId === a) {
+        delta.elimAB += pair.eliminations;
+        delta.betrayAB += pair.betrayals;
+      } else {
+        delta.elimBA += pair.eliminations;
+        delta.betrayBA += pair.betrayals;
+      }
+      delta.clashes += pair.clashes;
+    }
+
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const existingIngest = this.db
+        .prepare(
+          "SELECT 1 FROM rivalry_match_ingests WHERE game_id = ? LIMIT 1",
+        )
+        .get(args.gameId);
+      if (existingIngest) {
+        this.db.exec("COMMIT");
+        return { status: "duplicate", updatedPairs: 0 };
+      }
+
+      this.db
+        .prepare(
+          "INSERT INTO rivalry_match_ingests (game_id, ingested_at) VALUES (?, ?)",
+        )
+        .run(args.gameId, now);
+
+      const selectExisting = this.db.prepare(
+        `SELECT * FROM player_rivalries
+         WHERE user_public_id = ? AND opponent_public_id = ?
+         LIMIT 1`,
+      );
+      const upsertStmt = this.db.prepare(
+        `INSERT INTO player_rivalries (
+           user_public_id,
+           opponent_public_id,
+           opponent_name,
+           matches_together,
+           eliminations_by_me,
+           eliminations_by_them,
+           clashes,
+           betrayals_by_me,
+           betrayals_by_them,
+           revenge_kills,
+           last_match_id,
+           last_seen_at
+         ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_public_id, opponent_public_id) DO UPDATE SET
+           opponent_name = COALESCE(excluded.opponent_name, player_rivalries.opponent_name),
+           matches_together = player_rivalries.matches_together + 1,
+           eliminations_by_me = player_rivalries.eliminations_by_me + excluded.eliminations_by_me,
+           eliminations_by_them = player_rivalries.eliminations_by_them + excluded.eliminations_by_them,
+           clashes = player_rivalries.clashes + excluded.clashes,
+           betrayals_by_me = player_rivalries.betrayals_by_me + excluded.betrayals_by_me,
+           betrayals_by_them = player_rivalries.betrayals_by_them + excluded.betrayals_by_them,
+           revenge_kills = player_rivalries.revenge_kills + excluded.revenge_kills,
+           last_match_id = excluded.last_match_id,
+           last_seen_at = excluded.last_seen_at`,
+      );
+
+      const applyDirection = (
+        userPublicId: string,
+        opponentPublicId: string,
+        elimByMe: number,
+        elimByThem: number,
+        clashes: number,
+        betrayByMe: number,
+        betrayByThem: number,
+      ) => {
+        const prev = selectExisting.get(
+          userPublicId,
+          opponentPublicId,
+        ) as unknown as RivalryRow | undefined;
+        const wasNemesis =
+          prev !== undefined &&
+          computeRivalryStanding({
+            eliminationsByMe: prev.eliminations_by_me,
+            eliminationsByThem: prev.eliminations_by_them,
+            clashes: prev.clashes,
+            betrayalsByMe: prev.betrayals_by_me,
+            betrayalsByThem: prev.betrayals_by_them,
+          }) === "nemesis";
+        const revengeKills = wasNemesis && elimByMe > 0 ? elimByMe : 0;
+        const opponentName = nameByPublicId.get(opponentPublicId) ?? null;
+        upsertStmt.run(
+          userPublicId,
+          opponentPublicId,
+          opponentName,
+          elimByMe,
+          elimByThem,
+          clashes,
+          betrayByMe,
+          betrayByThem,
+          revengeKills,
+          args.gameId,
+          now,
+        );
+      };
+
+      for (const delta of pairMap.values()) {
+        applyDirection(
+          delta.a,
+          delta.b,
+          delta.elimAB,
+          delta.elimBA,
+          delta.clashes,
+          delta.betrayAB,
+          delta.betrayBA,
+        );
+        applyDirection(
+          delta.b,
+          delta.a,
+          delta.elimBA,
+          delta.elimAB,
+          delta.clashes,
+          delta.betrayBA,
+          delta.betrayAB,
+        );
+      }
+
+      this.db.exec("COMMIT");
+      return { status: "ok", updatedPairs: pairMap.size };
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  lookupMatchRivalries(publicIds: string[]): Record<string, RivalryRecord[]> {
+    const unique = Array.from(
+      new Set(publicIds.map((id) => id.trim()).filter((id) => id.length > 0)),
+    );
+    if (unique.length < 2) {
+      return {};
+    }
+    const placeholders = unique.map(() => "?").join(", ");
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM player_rivalries
+         WHERE user_public_id IN (${placeholders})
+           AND opponent_public_id IN (${placeholders})`,
+      )
+      .all(...unique, ...unique) as unknown as RivalryRow[];
+
+    const result: Record<string, RivalryRecord[]> = {};
+    for (const row of rows) {
+      const mapped = mapRivalryRow(row);
+      if (!mapped) continue;
+      result[row.user_public_id] ??= [];
+      result[row.user_public_id].push(mapped);
+    }
+    return result;
+  }
+
+  getUserRivalries(publicId: string, limit = 20): RivalryRecord[] {
+    const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM player_rivalries
+         WHERE user_public_id = ?
+         ORDER BY last_seen_at DESC
+         LIMIT 200`,
+      )
+      .all(publicId) as unknown as RivalryRow[];
+
+    const mapped: RivalryRecord[] = [];
+    for (const row of rows) {
+      const record = mapRivalryRow(row);
+      if (record) {
+        mapped.push(record);
+      }
+    }
+
+    const standingRank = (s: RivalryStanding): number =>
+      s === "nemesis" ? 3 : s === "rival" ? 2 : 1;
+
+    mapped.sort((a, b) => {
+      const rankDiff = standingRank(b.standing) - standingRank(a.standing);
+      if (rankDiff !== 0) return rankDiff;
+      const intensityA =
+        (a.eliminationsByMe + a.eliminationsByThem) * 3 +
+        (a.betrayalsByMe + a.betrayalsByThem) * 2 +
+        a.clashes;
+      const intensityB =
+        (b.eliminationsByMe + b.eliminationsByThem) * 3 +
+        (b.betrayalsByMe + b.betrayalsByThem) * 2 +
+        b.clashes;
+      if (intensityB !== intensityA) return intensityB - intensityA;
+      return b.lastSeenAt.localeCompare(a.lastSeenAt);
+    });
+
+    return mapped.slice(0, safeLimit);
   }
 }

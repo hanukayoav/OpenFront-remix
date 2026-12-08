@@ -73,6 +73,33 @@ const JoinVerifyRequestSchema = z.object({
   clanTag: z.string().nullable().optional(),
 });
 
+const RivalryMatchLookupSchema = z.object({
+  publicIds: z.array(z.string().min(1).max(64)).max(250),
+});
+
+const RivalryMatchSummarySchema = z.object({
+  gameId: z.string().regex(ARCHIVE_GAME_ID_REGEX),
+  participants: z
+    .array(
+      z.object({
+        publicId: z.string().min(1).max(64),
+        username: z.string().min(1).max(64),
+      }),
+    )
+    .max(250),
+  pairs: z
+    .array(
+      z.object({
+        actorPublicId: z.string().min(1).max(64),
+        targetPublicId: z.string().min(1).max(64),
+        eliminations: z.number().int().nonnegative().max(20),
+        clashes: z.number().int().nonnegative().max(100),
+        betrayals: z.number().int().nonnegative().max(50),
+      }),
+    )
+    .max(500),
+});
+
 export interface AuthAppOptions {
   /** Expected JWT issuer URL (`iss` claim). */
   issuer: string;
@@ -974,6 +1001,16 @@ export async function createAuthApp(
     res.status(200).json(toUserMeResponse(user));
   });
 
+  router.get("/users/@me/rivalries", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const user = await resolveUserFromBearer(req, res);
+    if (!user) return;
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+    const rivalries = store.getUserRivalries(user.publicId, limit);
+    res.status(200).json({ rivalries });
+  });
+
   router.delete("/users/@me", async (req, res) => {
     if (!requireCsrf(req, res)) return;
     res.setHeader("Cache-Control", "no-store");
@@ -1110,6 +1147,40 @@ export async function createAuthApp(
   router.post("/custom_tribes", (req, res) => {
     if (!requireApiKey(req, res)) return;
     res.json({ tribes: [] });
+  });
+
+  router.post("/rivalries/match-lookup", (req, res) => {
+    if (!requireApiKey(req, res)) return;
+    res.setHeader("Cache-Control", "no-store");
+    const parsed = RivalryMatchLookupSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "invalid_rivalry_lookup_payload" });
+      return;
+    }
+    const rivalriesByPublicId = store.lookupMatchRivalries(
+      parsed.data.publicIds,
+    );
+    res.status(200).json({ rivalriesByPublicId });
+  });
+
+  router.post("/rivalries/match-summary", (req, res) => {
+    if (!requireApiKey(req, res)) return;
+    res.setHeader("Cache-Control", "no-store");
+    const parsed = RivalryMatchSummarySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "invalid_rivalry_summary_payload" });
+      return;
+    }
+    const result = store.recordMatchRivalries({
+      gameId: parsed.data.gameId,
+      participants: parsed.data.participants,
+      pairs: parsed.data.pairs,
+    });
+    res.status(200).json({
+      ok: true,
+      status: result.status,
+      updatedPairs: result.updatedPairs,
+    });
   });
 
   // --- Game Archive & Non-Auth Support Endpoints ---

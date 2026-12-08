@@ -8,6 +8,7 @@ import {
   AllianceExpiredUpdate,
   AllianceRequestReplyUpdate,
   BrokeAllianceUpdate,
+  ConquestUpdate,
   DisplayChatMessageUpdate,
   DisplayMessageUpdate,
   DonateEventUpdate,
@@ -71,6 +72,7 @@ export class EventsDisplay extends LitElement implements Controller {
   private active: boolean = false;
   private events: GameEvent[] = [];
   private userSettings = new UserSettings();
+  private hasAnnouncedMatchRivals = false;
 
   @state() private _isVisible: boolean = false;
 
@@ -134,6 +136,7 @@ export class EventsDisplay extends LitElement implements Controller {
       this.onAllianceRequestReplyEvent.bind(this),
     ],
     [GameUpdateType.BrokeAlliance, this.onBrokeAllianceEvent.bind(this)],
+    [GameUpdateType.ConquestEvent, this.onConquestEvent.bind(this)],
     [GameUpdateType.TargetPlayer, this.onTargetPlayerEvent.bind(this)],
     [GameUpdateType.Emoji, this.onEmojiMessageEvent.bind(this)],
     [GameUpdateType.UnitIncoming, this.onUnitIncomingEvent.bind(this)],
@@ -177,6 +180,7 @@ export class EventsDisplay extends LitElement implements Controller {
     this.active = false;
     this._isVisible = false;
     this.events = [];
+    this.hasAnnouncedMatchRivals = false;
     this.game = undefined as unknown as GameView;
     this.eventBus = undefined as unknown as EventBus;
     this.uiState = undefined as unknown as UIState;
@@ -205,6 +209,10 @@ export class EventsDisplay extends LitElement implements Controller {
     if (!this._isVisible && !this.game.inSpawnPhase()) {
       this._isVisible = true;
       this.requestUpdate();
+    }
+
+    if (!this.hasAnnouncedMatchRivals && !this.game.inSpawnPhase()) {
+      this.announceMatchRivals();
     }
 
     const myPlayer = this.game.myPlayer();
@@ -400,15 +408,129 @@ export class EventsDisplay extends LitElement implements Controller {
       });
     } else if (betrayed === myPlayer) {
       this.eventBus.emit(new PlaySoundEffectEvent("alliance-broken"));
+      const rival = this.game.rivalFor(traitor);
       this.addEvent({
-        description: translateText("events_display.betrayed_you", {
-          name: traitor.displayName(),
-        }),
+        description: translateText(
+          rival
+            ? "rivalries.callout.rival_betrayed_you"
+            : "events_display.betrayed_you",
+          {
+            name: traitor.displayName(),
+          },
+        ),
         type: MessageType.ALLIANCE_BROKEN,
         highlight: true,
         createdAt: this.game.ticks(),
         focusID: update.traitorID,
       });
+    }
+  }
+
+  private announceMatchRivals(): void {
+    const myPlayer = this.game.myPlayer();
+    if (!myPlayer || !myPlayer.isAlive()) {
+      return;
+    }
+    this.hasAnnouncedMatchRivals = true;
+    const rivals = this.game.rivals();
+    if (rivals.length === 0) {
+      return;
+    }
+    const sorted = [...rivals].sort((a, b) => {
+      const rank = (s: string) => (s === "nemesis" ? 3 : s === "rival" ? 2 : 1);
+      return (
+        rank(b.standing) - rank(a.standing) ||
+        b.eliminationsByThem - a.eliminationsByThem
+      );
+    });
+    const top = sorted[0];
+    const opponent = this.game.playerByClientID(top.opponentClientID);
+    if (!opponent || !opponent.isAlive()) {
+      return;
+    }
+    const isNemesis = top.standing === "nemesis";
+    const description = translateText(
+      isNemesis
+        ? "rivalries.callout.nemesis_sighted"
+        : "rivalries.callout.rival_sighted",
+      {
+        name: opponent.displayName(),
+        you: top.eliminationsByMe,
+        them: top.eliminationsByThem,
+      },
+    );
+    this.addEvent({
+      description,
+      type: MessageType.CONQUERED_PLAYER,
+      highlight: true,
+      createdAt: this.game.ticks(),
+      focusID: opponent.smallID(),
+    });
+    if (isNemesis) {
+      window.dispatchEvent(
+        new CustomEvent("show-message", {
+          detail: {
+            message: description,
+            color: "red",
+            duration: 4500,
+          },
+        }),
+      );
+    }
+  }
+
+  private onConquestEvent(update: ConquestUpdate): void {
+    const myPlayer = this.game.myPlayer();
+    if (!myPlayer) return;
+    const conqueror = this.game.player(update.conquerorId);
+    const conquered = this.game.player(update.conqueredId);
+    if (!conqueror || !conquered) return;
+
+    if (conqueror === myPlayer) {
+      const rival = this.game.rivalFor(conquered);
+      if (!rival) return;
+      const isRevenge = rival.standing === "nemesis";
+      const description = translateText(
+        isRevenge
+          ? "rivalries.callout.revenge_complete"
+          : "rivalries.callout.rival_eliminated",
+        {
+          name: conquered.displayName(),
+        },
+      );
+      this.addEvent({
+        description,
+        type: MessageType.CONQUERED_PLAYER,
+        highlight: true,
+        createdAt: this.game.ticks(),
+      });
+      if (isRevenge) {
+        window.dispatchEvent(
+          new CustomEvent("show-message", {
+            detail: {
+              message: description,
+              color: "green",
+              duration: 4500,
+            },
+          }),
+        );
+      }
+    } else if (conquered === myPlayer) {
+      const rival = this.game.rivalFor(conqueror);
+      if (rival && rival.standing === "nemesis") {
+        const description = translateText("rivalries.callout.nemesis_struck", {
+          name: conqueror.displayName(),
+        });
+        window.dispatchEvent(
+          new CustomEvent("show-message", {
+            detail: {
+              message: description,
+              color: "red",
+              duration: 4500,
+            },
+          }),
+        );
+      }
     }
   }
 

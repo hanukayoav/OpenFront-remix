@@ -7,6 +7,7 @@ import {
   GameRecord,
   GameStartInfo,
   LobbyInfoEvent,
+  MatchRivalInfo,
   PlayerCosmeticRefs,
   PlayerRecord,
   ServerMessage,
@@ -192,6 +193,7 @@ export function joinLobby(
         userSettings,
         terrainLoad,
         terrainMapFileLoader,
+        message.rivals,
       )
         .then((r) => {
           currentGameRunner = r;
@@ -581,6 +583,7 @@ async function createClientGame(
   userSettings: UserSettings,
   terrainLoad: Promise<TerrainMapData> | null,
   mapLoader: GameMapLoader,
+  matchRivals?: MatchRivalInfo[],
 ): Promise<ClientGameRunner> {
   if (lobbyConfig.gameStartInfo === undefined) {
     throw new Error("missing gameStartInfo");
@@ -629,6 +632,7 @@ async function createClientGame(
     lobbyConfig.gameStartInfo.gameID,
     lobbyConfig.gameStartInfo.players,
     extraNationFlags,
+    matchRivals,
   );
 
   // Transparent fullscreen overlay used purely as the pointer-event /

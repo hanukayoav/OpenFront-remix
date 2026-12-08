@@ -2,6 +2,7 @@ import { customElement } from "lit/decorators.js";
 import type { EventBus } from "../../../core/EventBus";
 import { type StatsRow, StatsTable } from "../../components/StatsTable";
 import { GoToPlayerEvent } from "../../TransformHandler";
+import { translateText } from "../../Utils";
 import type { GameView } from "../../view";
 import { type ColumnDef, columnValues } from "./lib/StatsColumns";
 
@@ -20,20 +21,29 @@ export class PlayerStats extends StatsTable {
     return game
       .playerViews()
       .filter((player) => player.isAlive())
-      .map((player) => ({
-        key: player.id(),
-        name: player.name(),
-        clanTag: player.clanTag(),
-        values: columnValues(player, game, columns),
-        emphasized:
-          myPlayer !== null &&
-          (player === myPlayer || player.isOnSameTeam(myPlayer)),
-        pinned: player === myPlayer,
-        onClick: () => {
-          if (this.eventBus !== null) {
-            this.eventBus.emit(new GoToPlayerEvent(player));
-          }
-        },
-      }));
+      .map((player) => {
+        const rival = game.rivalFor(player);
+        return {
+          key: player.id(),
+          name: player.name(),
+          clanTag: player.clanTag(),
+          badge: rival
+            ? {
+                label: translateText(`rivalries.standing.${rival.standing}`),
+                tone: rival.standing,
+              }
+            : undefined,
+          values: columnValues(player, game, columns),
+          emphasized:
+            myPlayer !== null &&
+            (player === myPlayer || player.isOnSameTeam(myPlayer)),
+          pinned: player === myPlayer,
+          onClick: () => {
+            if (this.eventBus !== null) {
+              this.eventBus.emit(new GoToPlayerEvent(player));
+            }
+          },
+        };
+      });
   }
 }

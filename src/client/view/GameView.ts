@@ -24,8 +24,19 @@ import {
 } from "../../core/game/MotionPlans";
 import { TerrainMapData } from "../../core/game/TerrainMapLoader";
 import { TerraNulliusImpl } from "../../core/game/TerraNulliusImpl";
+import {
+  TurningPointItem,
+  TurningPointsTracker,
+  TurningPointSummaryContext,
+} from "../../core/game/TurningPointsTracker";
 import { UnitGrid, UnitPredicate } from "../../core/game/UnitGrid";
-import { ClientID, GameID, Player, PlayerCosmetics } from "../../core/Schemas";
+import {
+  ClientID,
+  GameID,
+  MatchRivalInfo,
+  Player,
+  PlayerCosmetics,
+} from "../../core/Schemas";
 import { formatPlayerDisplayName } from "../../core/Util";
 import { WorkerClient } from "../../core/worker/WorkerClient";
 import { TerritoryAnchorManager } from "../graphics/engine/TerritoryAnchor";
@@ -117,6 +128,23 @@ export class GameView implements GameMap {
   private _firstPopulate = true;
 
   private _myPlayer: PlayerView | null = null;
+  private readonly _rivalsByClientID = new Map<ClientID, MatchRivalInfo>();
+  private readonly _turningPoints = new TurningPointsTracker();
+  private readonly _matchRivalRecap = new Map<
+    ClientID,
+    {
+      opponentClientID: ClientID;
+      opponentName: string;
+      standing: MatchRivalInfo["standing"];
+      eliminationsByMeBefore: number;
+      eliminationsByThemBefore: number;
+      eliminatedThemThisMatch: boolean;
+      eliminatedByThemThisMatch: boolean;
+      revengeThisMatch: boolean;
+      betrayedThisMatch: boolean;
+    }
+  >();
+  private _lastTilesByPlayerId = new Map<PlayerID, number>();
 
   // ── populateFrame dirty flags ──────────────────────────────────────────
   // The derived structures below only depend on rarely-changing player
@@ -159,7 +187,13 @@ export class GameView implements GameMap {
     private _gameID: GameID,
     humans: Player[],
     extraNationFlags?: ReadonlyArray<{ name: string; flag: string }>,
+    matchRivals?: MatchRivalInfo[],
   ) {
+    if (matchRivals) {
+      for (const rival of matchRivals) {
+        this._rivalsByClientID.set(rival.opponentClientID, rival);
+      }
+    }
     this._map = this._mapData.gameMap;
     this._map.tileStateBuffer().fill(0);
     this.lastUpdate = null;
@@ -557,7 +591,205 @@ export class GameView implements GameMap {
     this.advanceMotionPlannedUnits(gu.tick);
     this.rebuildMotionPlannedUnitIdsCacheIfDirty();
 
+    this.recordTurningPointsForTick(gu);
+
     this.populateFrame(gu);
+  }
+
+  public rivalFor(
+    player: PlayerView | null | undefined,
+  ): MatchRivalInfo | null {
+    if (!player) return null;
+    const cid = player.clientID();
+    if (!cid) return null;
+    return this._rivalsByClientID.get(cid) ?? null;
+  }
+
+  public rivals(): MatchRivalInfo[] {
+    return Array.from(this._rivalsByClientID.values());
+  }
+
+  public turningPointsSummary(
+    context?: TurningPointSummaryContext,
+  ): TurningPointItem[] {
+    const myPlayer = this.myPlayer();
+    return this._turningPoints.summarize({
+      myClientID: myPlayer?.clientID() ?? this._myClientID ?? null,
+      myName: myPlayer?.displayName() ?? this._myUsername,
+      ...context,
+    });
+  }
+
+  public matchRivalryRecap() {
+    return Array.from(this._matchRivalRecap.values());
+  }
+
+  private ensureRivalRecapEntry(player: PlayerView, rival: MatchRivalInfo) {
+    const cid = player.clientID();
+    if (!cid) return null;
+    let entry = this._matchRivalRecap.get(cid);
+    if (!entry) {
+      entry = {
+        opponentClientID: cid,
+        opponentName: player.displayName(),
+        standing: rival.standing,
+        eliminationsByMeBefore: rival.eliminationsByMe,
+        eliminationsByThemBefore: rival.eliminationsByThem,
+        eliminatedThemThisMatch: false,
+        eliminatedByThemThisMatch: false,
+        revengeThisMatch: false,
+        betrayedThisMatch: false,
+      };
+      this._matchRivalRecap.set(cid, entry);
+    }
+    return entry;
+  }
+
+  private recordTurningPointsForTick(gu: GameUpdateViewData): void {
+    const totalLandTiles = this._map.numLandTiles();
+    const myPlayer = this.myPlayer();
+
+    if (!this.inSpawnPhase()) {
+      for (const conquest of gu.updates[GameUpdateType.ConquestEvent]) {
+        const conqueror = this._players.get(conquest.conquerorId);
+        const conquered = this._players.get(conquest.conqueredId);
+        if (!conqueror || !conquered) continue;
+        const conqueredTilesBefore =
+          this._lastTilesByPlayerId.get(conquered.id()) ?? 0;
+
+        let wasRival = false;
+        let wasNemesis = false;
+        let wasRevenge = false;
+
+        if (myPlayer && conqueror === myPlayer) {
+          const rival = this.rivalFor(conquered);
+          if (rival) {
+            wasRival = true;
+            wasNemesis = rival.standing === "nemesis";
+            wasRevenge = rival.standing === "nemesis";
+            const recap = this.ensureRivalRecapEntry(conquered, rival);
+            if (recap) {
+              recap.eliminatedThemThisMatch = true;
+              if (wasRevenge) recap.revengeThisMatch = true;
+            }
+          }
+        } else if (myPlayer && conquered === myPlayer) {
+          const rival = this.rivalFor(conqueror);
+          if (rival) {
+            wasRival = true;
+            wasNemesis = rival.standing === "nemesis";
+            const recap = this.ensureRivalRecapEntry(conqueror, rival);
+            if (recap) {
+              recap.eliminatedByThemThisMatch = true;
+            }
+          }
+        }
+
+        this._turningPoints.recordConquest({
+          tick: gu.tick,
+          conquerorName: conqueror.displayName(),
+          conquerorClientID: conqueror.clientID(),
+          conqueredName: conquered.displayName(),
+          conqueredClientID: conquered.clientID(),
+          conqueredTilesBefore,
+          totalLandTiles,
+          wasRival,
+          wasNemesis,
+          wasRevenge,
+        });
+      }
+
+      for (const broke of gu.updates[GameUpdateType.BrokeAlliance]) {
+        const traitor = this.playerBySmallID(broke.traitorID);
+        const betrayed = this.playerBySmallID(broke.betrayedID);
+        if (!traitor?.isPlayer() || !betrayed?.isPlayer()) continue;
+
+        let wasRival = false;
+        if (myPlayer && (traitor === myPlayer || betrayed === myPlayer)) {
+          const other = traitor === myPlayer ? betrayed : traitor;
+          const rival = this.rivalFor(other);
+          if (rival) {
+            wasRival = true;
+            const recap = this.ensureRivalRecapEntry(other, rival);
+            if (recap) {
+              recap.betrayedThisMatch = true;
+            }
+          }
+        }
+
+        this._turningPoints.recordBetrayal({
+          tick: gu.tick,
+          traitorName: traitor.displayName(),
+          traitorClientID: traitor.clientID(),
+          betrayedName: betrayed.displayName(),
+          betrayedClientID: betrayed.clientID(),
+          wasRival,
+        });
+      }
+
+      if (gu.packedNukeImpacts && gu.packedNukeImpacts.length > 0) {
+        const detonatedNukes = gu.updates[GameUpdateType.Unit].filter(
+          (u) =>
+            !u.isActive &&
+            (u.unitType === UnitType.HydrogenBomb ||
+              u.unitType === UnitType.MIRV ||
+              u.unitType === UnitType.AtomBomb),
+        );
+        for (const nuke of detonatedNukes) {
+          const launcher = this.playerBySmallID(nuke.ownerID);
+          if (!launcher?.isPlayer()) continue;
+          const targetTile = nuke.targetTile ?? nuke.pos;
+          const targetOwner = this.owner(targetTile);
+          const targetPlayer = targetOwner.isPlayer() ? targetOwner : null;
+          const nukeLabel =
+            nuke.unitType === UnitType.MIRV
+              ? "MIRV"
+              : nuke.unitType === UnitType.HydrogenBomb
+                ? "Hydrogen Bomb"
+                : "Atom Bomb";
+          this._turningPoints.recordNukeStrike({
+            tick: gu.tick,
+            launcherName: launcher.displayName(),
+            launcherClientID: launcher.clientID(),
+            targetName:
+              targetPlayer && targetPlayer !== launcher
+                ? targetPlayer.displayName()
+                : null,
+            targetClientID:
+              targetPlayer && targetPlayer !== launcher
+                ? targetPlayer.clientID()
+                : null,
+            nukeLabel,
+            tilesAffected: gu.packedNukeImpacts.length,
+            totalLandTiles,
+          });
+        }
+      }
+
+      const snapshots = [];
+      for (const player of this._players.values()) {
+        if (player.type() === PlayerType.Bot) continue;
+        snapshots.push({
+          id: player.id(),
+          clientID: player.clientID(),
+          name: player.displayName(),
+          isAlive: player.isAlive(),
+          tilesOwned: player.numTilesOwned(),
+          troops: player.troops(),
+        });
+      }
+      this._turningPoints.recordTickSnapshot(
+        gu.tick,
+        totalLandTiles,
+        snapshots,
+      );
+    }
+
+    for (const player of this._players.values()) {
+      if (player.isAlive()) {
+        this._lastTilesByPlayerId.set(player.id(), player.numTilesOwned());
+      }
+    }
   }
 
   // ── FrameData population ────────────────────────────────────────────────

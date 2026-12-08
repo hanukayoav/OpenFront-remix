@@ -1,4 +1,4 @@
-import { AllPlayersStats, ClientID } from "../Schemas";
+import { AllPlayersStats, ClientID, HeadToHeadPair } from "../Schemas";
 import {
   ATTACK_INDEX_CANCEL,
   ATTACK_INDEX_RECV,
@@ -50,8 +50,23 @@ const conquest_by_type: Record<PlayerType, number> = {
   [PlayerType.Bot]: PLAYER_INDEX_BOT,
 };
 
+const CLASH_FIRST_TROOP_THRESHOLD = 1000n;
+const CLASH_STEP_TROOPS = 15000n;
+const MAX_CLASHES_PER_PAIR_PER_MATCH = 10;
+
+interface HeadToHeadAccumulator {
+  actorClientID: ClientID;
+  targetClientID: ClientID;
+  eliminations: number;
+  clashes: number;
+  betrayals: number;
+  attackTroops: bigint;
+  troopClashesAwarded: number;
+}
+
 export class StatsImpl implements Stats {
   private readonly data: AllPlayersStats = {};
+  private readonly headToHead = new Map<string, HeadToHeadAccumulator>();
 
   private _numMirvLaunched: bigint = 0n;
 
@@ -161,6 +176,49 @@ export class StatsImpl implements Stats {
     p.killedAt = _bigint(tick);
   }
 
+  private _getHeadToHeadPair(
+    actor: Player,
+    target: Player,
+  ): HeadToHeadAccumulator | null {
+    if (
+      actor.type() !== PlayerType.Human ||
+      target.type() !== PlayerType.Human
+    ) {
+      return null;
+    }
+    const actorClientID = actor.clientID();
+    const targetClientID = target.clientID();
+    if (
+      actorClientID === null ||
+      targetClientID === null ||
+      actorClientID === targetClientID
+    ) {
+      return null;
+    }
+    const key = `${actorClientID}->${targetClientID}`;
+    let entry = this.headToHead.get(key);
+    if (!entry) {
+      entry = {
+        actorClientID,
+        targetClientID,
+        eliminations: 0,
+        clashes: 0,
+        betrayals: 0,
+        attackTroops: 0n,
+        troopClashesAwarded: 0,
+      };
+      this.headToHead.set(key, entry);
+    }
+    return entry;
+  }
+
+  private _awardClash(entry: HeadToHeadAccumulator, count = 1): void {
+    entry.clashes = Math.min(
+      MAX_CLASHES_PER_PAIR_PER_MATCH,
+      entry.clashes + count,
+    );
+  }
+
   attack(
     player: Player,
     target: Player | TerraNullius,
@@ -169,6 +227,26 @@ export class StatsImpl implements Stats {
     this._addAttack(player, ATTACK_INDEX_SENT, troops);
     if (target.isPlayer()) {
       this._addAttack(target, ATTACK_INDEX_RECV, troops);
+      const entry = this._getHeadToHeadPair(player, target);
+      if (entry) {
+        const amount = _bigint(troops);
+        if (amount > 0n) {
+          entry.attackTroops += amount;
+          const expected =
+            entry.attackTroops >= CLASH_FIRST_TROOP_THRESHOLD
+              ? 1 +
+                Number(
+                  (entry.attackTroops - CLASH_FIRST_TROOP_THRESHOLD) /
+                    CLASH_STEP_TROOPS,
+                )
+              : 0;
+          if (expected > entry.troopClashesAwarded) {
+            const delta = expected - entry.troopClashesAwarded;
+            entry.troopClashesAwarded = expected;
+            this._awardClash(entry, delta);
+          }
+        }
+      }
     }
   }
 
@@ -248,6 +326,12 @@ export class StatsImpl implements Stats {
     type: NukeType,
   ): void {
     this._addBomb(player, type, BOMB_INDEX_LAND, 1);
+    if (target.isPlayer()) {
+      const entry = this._getHeadToHeadPair(player, target);
+      if (entry) {
+        this._awardClash(entry, 1);
+      }
+    }
   }
 
   bombIntercept(player: Player, type: NukeType, count: BigIntLike): void {
@@ -318,6 +402,44 @@ export class StatsImpl implements Stats {
     if (p === undefined) return;
     p.kills ??= [];
     p.kills.push({ victim: victimId, tick: _bigint(tick) });
+    const entry = this._getHeadToHeadPair(player, victim);
+    if (entry) {
+      entry.eliminations += 1;
+    }
+  }
+
+  recordHeadToHeadBetrayal(breaker: Player, betrayed: Player): void {
+    const entry = this._getHeadToHeadPair(breaker, betrayed);
+    if (entry) {
+      entry.betrayals += 1;
+    }
+  }
+
+  headToHeadSummary(): HeadToHeadPair[] {
+    const out: HeadToHeadPair[] = [];
+    for (const entry of this.headToHead.values()) {
+      if (
+        entry.eliminations === 0 &&
+        entry.clashes === 0 &&
+        entry.betrayals === 0
+      ) {
+        continue;
+      }
+      out.push({
+        actorClientID: entry.actorClientID,
+        targetClientID: entry.targetClientID,
+        eliminations: entry.eliminations,
+        clashes: entry.clashes,
+        betrayals: entry.betrayals,
+      });
+    }
+    out.sort((a, b) => {
+      if (a.actorClientID !== b.actorClientID) {
+        return a.actorClientID < b.actorClientID ? -1 : 1;
+      }
+      return a.targetClientID < b.targetClientID ? -1 : 1;
+    });
+    return out;
   }
 
   trainSelfTrade(player: Player, gold: BigIntLike): void {

@@ -14,6 +14,7 @@ import {
 import { GameConfig } from "../core/Schemas";
 import type { LangSelector } from "./LangSelector";
 import { Platform } from "./Platform";
+import { copyTextWithFallback } from "./utilities/ShareUtils";
 
 export const TUTORIAL_VIDEO_URL = "https://www.youtube.com/embed/7J5zwb_s_Cg";
 
@@ -287,17 +288,17 @@ export async function copyToClipboard(
   onReset?: () => void,
   timeout = 2000,
 ): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    if (onSuccess) onSuccess();
-    if (onReset) {
-      setTimeout(() => {
-        onReset();
-      }, timeout);
-    }
-  } catch (err) {
+  const result = await copyTextWithFallback(text);
+  if (!result.ok) {
+    const err = new Error("Clipboard copy blocked or unavailable");
     console.warn("Failed to copy to clipboard", err);
     throw err;
+  }
+  if (onSuccess) onSuccess();
+  if (onReset) {
+    setTimeout(() => {
+      onReset();
+    }, timeout);
   }
 }
 

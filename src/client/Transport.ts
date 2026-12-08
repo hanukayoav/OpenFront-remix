@@ -21,6 +21,7 @@ import {
   ClientSendLiveStatsMessage,
   ClientSendWinnerMessage,
   GameConfig,
+  HeadToHeadPair,
   Intent,
   LiveStats,
   ServerMessage,
@@ -178,6 +179,7 @@ export class SendWinnerEvent implements GameEvent {
   constructor(
     public readonly winner: Winner,
     public readonly allPlayersStats: AllPlayersStats,
+    public readonly headToHead?: HeadToHeadPair[],
   ) {}
 }
 export class SendLiveStatsEvent implements GameEvent {
@@ -783,6 +785,9 @@ export class Transport {
       type: "winner",
       winner: event.winner,
       allPlayersStats: event.allPlayersStats,
+      ...(event.headToHead && event.headToHead.length > 0
+        ? { headToHead: event.headToHead }
+        : {}),
     } satisfies ClientSendWinnerMessage);
   }
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { base64urlToUuid } from "./Base64";
-import { ClanTagSchema } from "./Schemas";
+import { ClanTagSchema, RivalryStandingSchema } from "./Schemas";
 import { BigIntStringSchema, PlayerStatsSchema } from "./StatsSchemas";
 import {
   Difficulty,
@@ -709,3 +709,23 @@ export const StreamsFeedSchema = z.object({
   live: z.array(LiveStreamSchema).default([]),
 });
 export type StreamsFeed = z.infer<typeof StreamsFeedSchema>;
+
+export const RivalryRecordSchema = z.object({
+  opponentPublicId: z.string(),
+  opponentName: z.string().nullable(),
+  standing: RivalryStandingSchema,
+  matchesTogether: z.number().int().nonnegative(),
+  eliminationsByMe: z.number().int().nonnegative(),
+  eliminationsByThem: z.number().int().nonnegative(),
+  clashes: z.number().int().nonnegative(),
+  betrayalsByMe: z.number().int().nonnegative(),
+  betrayalsByThem: z.number().int().nonnegative(),
+  revengeKills: z.number().int().nonnegative(),
+  lastSeenAt: z.string(),
+});
+export type RivalryRecord = z.infer<typeof RivalryRecordSchema>;
+
+export const UserRivalriesResponseSchema = z.object({
+  rivalries: z.array(RivalryRecordSchema),
+});
+export type UserRivalriesResponse = z.infer<typeof UserRivalriesResponseSchema>;

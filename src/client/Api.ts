@@ -25,6 +25,7 @@ import {
   PutUsernameResponseSchema,
   RankedLeaderboardResponse,
   RankedLeaderboardResponseSchema,
+  RivalryRecord,
   StreamsFeedSchema,
   TribeLeaderboardResponse,
   TribeLeaderboardResponseSchema,
@@ -32,6 +33,7 @@ import {
   TribeStatsResponseSchema,
   UserMeResponse,
   UserMeResponseSchema,
+  UserRivalriesResponseSchema,
 } from "../core/ApiSchemas";
 import {
   AnalyticsRecord,
@@ -220,6 +222,35 @@ export async function getUserMe(): Promise<UserMeResponse | false> {
 
 export function invalidateUserMe() {
   __userMe = null;
+}
+
+export async function fetchMyRivalries(limit = 20): Promise<RivalryRecord[]> {
+  try {
+    const userAuthResult = await userAuth();
+    if (!userAuthResult) return [];
+    const { jwt } = userAuthResult;
+
+    const url = new URL(`${getApiBase()}/users/@me/rivalries`);
+    url.searchParams.set("limit", String(limit));
+
+    const res = await fetch(url.toString(), {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${jwt}`,
+      },
+    });
+    if (!res.ok) {
+      return [];
+    }
+    const json = await res.json();
+    const parsed = UserRivalriesResponseSchema.safeParse(json);
+    if (!parsed.success) {
+      return [];
+    }
+    return parsed.data.rivalries;
+  } catch {
+    return [];
+  }
 }
 
 export type DeleteAccountResult =
