@@ -22,7 +22,8 @@ export class PlayerStats extends StatsTable {
       .playerViews()
       .filter((player) => player.isAlive())
       .map((player) => {
-        const rival = game.rivalFor(player);
+        const rival =
+          typeof game.rivalFor === "function" ? game.rivalFor(player) : null;
         return {
           key: player.id(),
           name: player.name(),

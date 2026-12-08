@@ -18,6 +18,11 @@ import {
 } from "../../src/core/game/Game";
 import { GameServer } from "../../src/server/GameServer";
 
+vi.mock("../../src/server/Archive", () => ({
+  archive: vi.fn(),
+  finalizeGameRecord: vi.fn((record: unknown) => record),
+}));
+
 vi.mock("../../src/server/Rivalries", () => ({
   fetchMatchRivalries: vi.fn(),
   reportMatchRivalries: vi.fn(),

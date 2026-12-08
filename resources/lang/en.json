@@ -1549,6 +1549,29 @@
   "rewards_modal": {
     "title": "Rewards"
   },
+  "rivalries": {
+    "callout": {
+      "nemesis_sighted": "Nemesis sighted: {name} leads {them}-{you} all time. Time to settle the score.",
+      "nemesis_struck": "Your nemesis {name} knocked you out again.",
+      "revenge_complete": "Sweet revenge! You knocked out your nemesis {name}.",
+      "rival_betrayed_you": "Old grudge reignited: {name} broke your alliance.",
+      "rival_eliminated": "Rival down! You eliminated {name}.",
+      "rival_sighted": "Rival in the match: {name} ({you}-{them} all time)."
+    },
+    "recap": {
+      "betrayal": "Alliance broken with rival {name}",
+      "eliminated_by_them": "Knocked out by rival {name}",
+      "eliminated_them": "You eliminated rival {name}",
+      "heading": "Rivalry Recap",
+      "revenge": "Revenge settled against nemesis {name}",
+      "score": "{you}-{them} all time"
+    },
+    "standing": {
+      "nemesis": "Nemesis",
+      "quarry": "Quarry",
+      "rival": "Rival"
+    }
+  },
   "select_lang": {
     "title": "Select Language"
   },
@@ -1564,6 +1587,24 @@
     "capacity_note": "Receiver can accept only {amount} right now.",
     "slider_tooltip": "{percent}% • {amount}",
     "title_with_name": "Send Troops to {name}"
+  },
+  "share": {
+    "clipboard_blocked": "Clipboard access was blocked. Copy the text below manually.",
+    "copy_invite_link": "Copy Invite Link",
+    "invite_copied_button": "Invite Link Copied!",
+    "invite_copied_toast": "Invite link copied to clipboard.",
+    "manual_copy_hint": "Clipboard access is unavailable here. Select and copy the text below:",
+    "recap_betrayals": "Betrayals: {count}",
+    "recap_copied_button": "Recap Copied!",
+    "recap_copied_toast": "Match recap copied to clipboard.",
+    "recap_duration": "Duration: {time}",
+    "recap_eliminations": "Eliminations: {count}",
+    "recap_header": "FrontierX Match Recap: {outcome}",
+    "recap_map": "Map: {map}",
+    "recap_rivalry_prefix": "Rivalry:",
+    "recap_territory": "Territory: {percent}%",
+    "recap_turning_points_heading": "What Decided It:",
+    "share_match_recap": "Share Match Recap"
   },
   "single_modal": {
     "bots": "Tribes: ",
@@ -1762,6 +1803,32 @@
     "unknown": "Unknown",
     "yes": "Yes"
   },
+  "turning_points": {
+    "badge": {
+      "betrayal": "Betrayal",
+      "elimination": "Elimination",
+      "lead_change": "Lead Change",
+      "nuke_strike": "Strike",
+      "revenge": "Revenge",
+      "territory_swing": "Territory Swing",
+      "troop_collapse": "Troop Collapse"
+    },
+    "desc": {
+      "betrayal": "{traitor} broke their alliance with {betrayed}.",
+      "elimination": "{attacker} eliminated {victim} from the match.",
+      "lead_change": "{player} seized first place with {percent}% of the map.",
+      "nemesis_elimination": "{attacker} knocked out their rival {victim}.",
+      "nuke_strike": "{attacker} landed a {weapon} strike.",
+      "nuke_strike_target": "{attacker} hit {target} with a {weapon}.",
+      "revenge_elimination": "{attacker} claimed revenge by eliminating nemesis {victim}.",
+      "rival_betrayal": "{traitor} reignited an old grudge by betraying {betrayed}.",
+      "territory_collapse": "{player} lost {percent}% of the map in a rapid collapse.",
+      "territory_surge": "{player} surged by +{percent}% of the map in a decisive push.",
+      "troop_collapse": "{player} lost {percent}% of their troops in heavy fighting."
+    },
+    "heading": "What Decided It",
+    "subtitle": "Key turning points"
+  },
   "unit_type": {
     "atom_bomb": "Atom Bomb",
     "boat": "Boat",
@@ -1934,73 +2001,6 @@
     "verified_sub_required": "You need an active subscription to play under your verified name.",
     "verified_sub_required_confirm": "View store",
     "verified_toggle": "Verified"
-  },
-  "rivalries": {
-    "callout": {
-      "nemesis_sighted": "Nemesis sighted: {name} leads {them}-{you} all time. Time to settle the score.",
-      "nemesis_struck": "Your nemesis {name} knocked you out again.",
-      "revenge_complete": "Sweet revenge! You knocked out your nemesis {name}.",
-      "rival_betrayed_you": "Old grudge reignited: {name} broke your alliance.",
-      "rival_eliminated": "Rival down! You eliminated {name}.",
-      "rival_sighted": "Rival in the match: {name} ({you}-{them} all time)."
-    },
-    "recap": {
-      "betrayal": "Alliance broken with rival {name}",
-      "eliminated_by_them": "Knocked out by rival {name}",
-      "eliminated_them": "You eliminated rival {name}",
-      "heading": "Rivalry Recap",
-      "revenge": "Revenge settled against nemesis {name}",
-      "score": "{you}-{them} all time"
-    },
-    "standing": {
-      "nemesis": "Nemesis",
-      "quarry": "Quarry",
-      "rival": "Rival"
-    }
-  },
-  "share": {
-    "clipboard_blocked": "Clipboard access was blocked. Copy the text below manually.",
-    "copy_invite_link": "Copy Invite Link",
-    "invite_copied_button": "Invite Link Copied!",
-    "invite_copied_toast": "Invite link copied to clipboard.",
-    "manual_copy_hint": "Clipboard access is unavailable here. Select and copy the text below:",
-    "recap_betrayals": "Betrayals: {count}",
-    "recap_copied_button": "Recap Copied!",
-    "recap_copied_toast": "Match recap copied to clipboard.",
-    "recap_duration": "Duration: {time}",
-    "recap_eliminations": "Eliminations: {count}",
-    "recap_header": "FrontierX Match Recap: {outcome}",
-    "recap_map": "Map: {map}",
-    "recap_rivalry_prefix": "Rivalry:",
-    "recap_territory": "Territory: {percent}%",
-    "recap_turning_points_heading": "What Decided It:",
-    "share_match_recap": "Share Match Recap"
-  },
-  "turning_points": {
-    "badge": {
-      "betrayal": "Betrayal",
-      "elimination": "Elimination",
-      "lead_change": "Lead Change",
-      "nuke_strike": "Strike",
-      "revenge": "Revenge",
-      "territory_swing": "Territory Swing",
-      "troop_collapse": "Troop Collapse"
-    },
-    "desc": {
-      "betrayal": "{traitor} broke their alliance with {betrayed}.",
-      "elimination": "{attacker} eliminated {victim} from the match.",
-      "lead_change": "{player} seized first place with {percent}% of the map.",
-      "nemesis_elimination": "{attacker} knocked out their rival {victim}.",
-      "nuke_strike": "{attacker} landed a {weapon} strike.",
-      "nuke_strike_target": "{attacker} hit {target} with a {weapon}.",
-      "revenge_elimination": "{attacker} claimed revenge by eliminating nemesis {victim}.",
-      "rival_betrayal": "{traitor} reignited an old grudge by betraying {betrayed}.",
-      "territory_collapse": "{player} lost {percent}% of the map in a rapid collapse.",
-      "territory_surge": "{player} surged by +{percent}% of the map in a decisive push.",
-      "troop_collapse": "{player} lost {percent}% of their troops in heavy fighting."
-    },
-    "heading": "What Decided It",
-    "subtitle": "Key turning points"
   },
   "win_modal": {
     "died": "You died",

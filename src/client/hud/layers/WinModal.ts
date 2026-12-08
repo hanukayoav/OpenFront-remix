@@ -530,12 +530,18 @@ export class WinModal extends LitElement implements Controller {
     winnerName?: string | null;
   }): void {
     if (!this.game) return;
-    this.turningPoints = this.game.turningPointsSummary({
-      winnerClientID: context?.winnerClientID ?? null,
-      winnerName: context?.winnerName ?? null,
-      maxItems: 4,
-    });
-    this.rivalryRecap = this.game.matchRivalryRecap();
+    this.turningPoints =
+      typeof this.game.turningPointsSummary === "function"
+        ? this.game.turningPointsSummary({
+            winnerClientID: context?.winnerClientID ?? null,
+            winnerName: context?.winnerName ?? null,
+            maxItems: 4,
+          })
+        : [];
+    this.rivalryRecap =
+      typeof this.game.matchRivalryRecap === "function"
+        ? this.game.matchRivalryRecap()
+        : [];
   }
 
   tick() {
@@ -623,7 +629,10 @@ export class WinModal extends LitElement implements Controller {
         }
         this.captureMatchSummary({
           winnerClientID: winnerClient,
-          winnerName: winner.displayName(),
+          winnerName:
+            typeof winner.displayName === "function"
+              ? winner.displayName()
+              : null,
         });
         history.replaceState(null, "", `${window.location.pathname}?replay`);
         this.show();

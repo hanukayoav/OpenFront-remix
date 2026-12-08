@@ -106,7 +106,12 @@ export class CopyButton extends LitElement {
         this.recentlyCopied = false;
         this.copiedResetTimer = null;
       }, 2000);
-      showToast(translateText("share.invite_copied_toast"), "green");
+      showToast(
+        translateText(
+          this.copyText ? "common.copied" : "share.invite_copied_toast",
+        ),
+        "green",
+      );
     } catch {
       showToast(translateText("share.clipboard_blocked"), "red");
     }
@@ -122,11 +127,10 @@ export class CopyButton extends LitElement {
     const rawLabel =
       this.displayContent ??
       (this.displayText || this.lobbyId || this.copyText);
-    const label = this.recentlyCopied
-      ? translateText("common.copied")
-      : allowMask && !this.lobbyIdVisible
-        ? this.maskLabel
-        : rawLabel;
+    const label = allowMask && !this.lobbyIdVisible ? this.maskLabel : rawLabel;
+    const copiedHighlightClass = this.recentlyCopied
+      ? "border-emerald-400/60 bg-emerald-500/15"
+      : "border-white/10 bg-white/5";
     const disabledClass = canCopy ? "" : "opacity-60 cursor-not-allowed";
     const toggleDisabled = !this.lobbyId;
     const toggleClass = toggleDisabled ? "opacity-60 cursor-not-allowed" : "";
@@ -148,7 +152,7 @@ export class CopyButton extends LitElement {
 
     return html`
       <div
-        class="flex items-center gap-0.5 bg-white/5 rounded-lg px-2 py-1 border border-white/10 max-w-[220px] flex-nowrap"
+        class="flex items-center gap-0.5 rounded-lg px-2 py-1 border max-w-[220px] flex-nowrap transition-colors ${copiedHighlightClass}"
       >
         ${this.showVisibilityToggle
           ? html`<button
