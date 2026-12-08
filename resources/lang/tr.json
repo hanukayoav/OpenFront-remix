@@ -37,10 +37,9 @@
     "solo": "Tekli",
     "instructions": "Rehber",
     "game_info": "Oyun bilgisi",
-    "wiki": "Wiki",
     "privacy_policy": "Gizlilik Politikası",
     "terms_of_service": "Hizmet Şartları",
-    "copyright": "© OpenFront™ ve Katkıda Bulunanlar",
+    "copyright": "© FrontierX ve Katkıda Bulunanlar",
     "reddit": "Reddit",
     "play": "Oyna",
     "news": "Haberler",
@@ -633,8 +632,6 @@
     "not_enough_money": "Yeterli para yok"
   },
   "win_modal": {
-    "support_openfront": "OpenFront'u Destekle!",
-    "territory_pattern": "Bir toprak kaplaması alarak reklamlardan kurtul!",
     "died": "Öldün",
     "your_team": "Takımınız kazandı!",
     "other_team": "{team} takımı kazandı!",
@@ -648,9 +645,6 @@
     "ofm_winter": "OpenFront Masters Kış Turnuvası!",
     "ofm_winter_description": "Rekabetçi turnuvaya katıl ve en iyi oyunculara karşı mücadele et",
     "join_tournament": "Turnuvaya Katıl",
-    "join_discord": "Discord Topluluğumuza Katıl!",
-    "discord_description": "Oyuncularla bağlantı kurun, yeni özellikleri keşfedin ve ödüller kazanın!",
-    "join_server": "Sunucuya Katıl",
     "youtube_tutorial": "Yardım lazım mı?"
   },
   "leaderboard": {

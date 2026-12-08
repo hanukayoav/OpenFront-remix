@@ -18,4 +18,12 @@ describe("StaticAssetCache", () => {
     expect(getStaticAssetCacheControl("/manifest.json")).toBeUndefined();
     expect(getStaticAssetCacheControl("/api/health")).toBeUndefined();
   });
+
+  test.each(["/terms-of-service.html", "/privacy-policy.html", "/legal.css"])(
+    "revalidates the current legal asset %s",
+    (url) => {
+      expect(getStaticAssetCacheControl(url)).toBe("no-cache");
+      expect(getStaticAssetCacheControl(`${url}?v=frontierx`)).toBe("no-cache");
+    },
+  );
 });

@@ -746,11 +746,10 @@
   "main": {
     "account": "Konto",
     "clans": "Klanoj",
-    "copyright": "© OpenFront™ kaj Kontribuantoj",
+    "copyright": "© FrontierX kaj Kontribuantoj",
     "create": "Krei Ludejon",
     "discord_avatar_alt": "Profilbildo de Diskorda profilo",
     "game_info": "Informo pri ludo",
-    "github": "GitHub",
     "go_to_troubleshooting": "Iri al nia problemsolva paĝo",
     "help": "Helpo",
     "join": "Eniri ludejon",
@@ -767,8 +766,7 @@
     "terms_of_service": "Uzokondiĉoj",
     "title": "OpenFront (ALFA)",
     "troubleshooting": "Problemsolvado",
-    "user_avatar_alt": "Profilbildo de %{username}",
-    "wiki": "Vikio"
+    "user_avatar_alt": "Profilbildo de %{username}"
   },
   "map": {
     "achiran": "Aĥirano",
@@ -904,7 +902,7 @@
   },
   "news_box": {
     "dismiss": "Ignori",
-    "firefox_warning": "OpenFront.io ne funkcias efike kun [retnavigiloj bazitaj sur Fajrovulpo](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Ni rekomendas al vi uzi [retnavigilon bazitan sur Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) por plej bonaj rendimentoj.",
+    "firefox_warning": "FrontierX ne funkcias efike kun [retnavigiloj bazitaj sur Fajrovulpo](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Ni rekomendas al vi uzi [retnavigilon bazitan sur Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) por plej bonaj rendimentoj.",
     "go_to_item": "Iri al {num}a ero ",
     "news": "NOVAĴOJ",
     "tournament": "TURNIRO",
@@ -1366,18 +1364,13 @@
   },
   "win_modal": {
     "died": "Vi mortis",
-    "discord_description": "Diskutu kun ludantoj, malkovru novajn ludtrajtojn, kaj gajnu rekompencojn!",
     "exit": "Eliri el la ludo",
-    "join_discord": "Aliĝu al Nia Diskorda Komunumo!",
-    "join_server": "Aliĝi al la Servilo",
     "keep": "Daŭrigu ludi",
     "nation_won": "Nacio {nation} venkis!",
     "other_team": "{team} teamo venkis!",
     "other_won": "{player} venkis!",
     "requeue": "Reludi",
     "spectate": "Spekti",
-    "support_openfront": "Subtenu OpenFront!",
-    "territory_pattern": "Aĉetu teritorian haŭton por ludi sen reklamoj!",
     "wishlist": "Dezirlistu ĉe Steam!",
     "you_won": "Vi venkis!",
     "your_team": "Via teamo venkis!",

@@ -907,10 +907,9 @@
   "main": {
     "account": "Účet",
     "clans": "Klany",
-    "copyright": "© OpenFront™ a přispěvatelé",
+    "copyright": "© FrontierX a přispěvatelé",
     "create": "Vytvořit lobby",
     "discord_avatar_alt": "Profilový obrázek na Discordu",
-    "github": "GitHub",
     "go_to_troubleshooting": "Přejít na stránku pro řešení problémů",
     "help": "Nápověda",
     "join": "Připojit se k lobby",
@@ -928,8 +927,7 @@
     "terms_of_service": "Podmínky používání",
     "title": "OpenFront (ALPHA)",
     "troubleshooting": "Řešení problémů",
-    "user_avatar_alt": "Profilový obrázek uživatele {username}",
-    "wiki": "Wiki"
+    "user_avatar_alt": "Profilový obrázek uživatele {username}"
   },
   "map": {
     "achiran": "Achiran",
@@ -1120,7 +1118,7 @@
   },
   "news_box": {
     "dismiss": "Zavřít",
-    "firefox_warning": "OpenFront.io běží nejlépe v [prohlížečích založených na Chromiu](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium). Výkon může být horší v [prohlížečích založených na Firefoxu](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox).",
+    "firefox_warning": "FrontierX běží nejlépe v [prohlížečích založených na Chromiu](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium). Výkon může být horší v [prohlížečích založených na Firefoxu](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox).",
     "go_to_item": "Přejít na položku {num}",
     "news": "NOVINKY",
     "tournament": "TURNAJ",
@@ -1628,10 +1626,7 @@
   },
   "win_modal": {
     "died": "Byli jste poraženi",
-    "discord_description": "Spojte se s hráči, objevte nové funkce a vyhrajte ceny!",
     "exit": "Ukončit hru",
-    "join_discord": "Připojte se k naší Discord komunitě!",
-    "join_server": "Připojit se k serveru",
     "keep": "Pokračovat ve hře",
     "nation_won": "Národ {nation} vyhrál!",
     "new_lobby": "Nová lobby",
@@ -1639,8 +1634,6 @@
     "other_won": "{player} vítězí!",
     "requeue": "Hrát znovu",
     "spectate": "Sledovat",
-    "support_openfront": "Podpořte OpenFront!",
-    "territory_pattern": "Kupte si vzor území a hrajte bez reklam!",
     "you_won": "Vítězství!",
     "your_team": "Váš tým vyhrál!",
     "youtube_tutorial": "Potřebujete pomoc?",

@@ -1,0 +1,103 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e7edf4;
+  background: #101822;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+  padding: 0 clamp(1rem, 5vw, 3rem);
+}
+
+.legal-shell {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #344555;
+}
+
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.brand {
+  font-size: 1.15rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+main {
+  padding-block: clamp(1.5rem, 5vw, 4rem) 3rem;
+}
+
+.document-header {
+  border-bottom: 1px solid #344555;
+  padding-bottom: 1.25rem;
+}
+
+h1,
+h2 {
+  color: #f6f9fc;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(2.3rem, 6vw, 3.65rem);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+}
+
+p,
+ul {
+  margin: 0.65rem 0 0;
+}
+
+ul {
+  padding-left: 1.25rem;
+}
+
+li + li {
+  margin-top: 0.45rem;
+}
+
+.updated,
+.site-footer {
+  color: #b2c3d4;
+  font-size: 0.875rem;
+}
+
+a {
+  color: #a5ddf5;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: #fff;
+}
+
+a:focus-visible {
+  outline: 2px solid #a5ddf5;
+  outline-offset: 4px;
+}
+
+.site-footer {
+  border-top: 1px solid #344555;
+  padding: 1rem 0 1.5rem;
+}

@@ -84,9 +84,12 @@ describe("NewsBox", () => {
       expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it("contains a tournament entry", () => {
-      const items = getVisibleNewsItems(allItems);
-      expect(items.some((i) => i.type === "tournament")).toBe(true);
+    it("does not direct FrontierX players to upstream promotions", () => {
+      for (const item of getVisibleNewsItems(allItems)) {
+        expect(item.url ?? "").not.toMatch(
+          /discord\.gg\/openfront|steampowered\.com|EN2oOog3pSs/i,
+        );
+      }
     });
   });
 });

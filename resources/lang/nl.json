@@ -37,10 +37,9 @@
     "solo": "Solo",
     "instructions": "Instructies",
     "game_info": "Spelinformatie",
-    "wiki": "Wiki",
     "privacy_policy": "Privacybeleid",
     "terms_of_service": "Servicevoorwaarden",
-    "copyright": "© OpenFront™ en Bijdragers",
+    "copyright": "© FrontierX en Bijdragers",
     "reddit": "Reddit",
     "play": "Spelen",
     "news": "Nieuws",
@@ -633,8 +632,6 @@
     "not_enough_money": "Niet genoeg goud"
   },
   "win_modal": {
-    "support_openfront": "Steun OpenFront!",
-    "territory_pattern": "Koop een skin om advertentievrij te gaan!",
     "died": "Je bent dood",
     "your_team": "Je team heeft gewonnen!",
     "other_team": "{team} team heeft gewonnen!",
@@ -648,9 +645,6 @@
     "ofm_winter": "OpenFront Masters Wintertoernooi!",
     "ofm_winter_description": "Doe mee met het competitieve toernooi en concurreer met de beste spelers",
     "join_tournament": "Toernooi toetreden",
-    "join_discord": "Word lid van onze Discord-gemeenschap!",
-    "discord_description": "Maak contact met spelers, ontdek nieuwe functies en win prijzen!",
-    "join_server": "Word lid van server",
     "youtube_tutorial": "Wat hulp nodig?"
   },
   "leaderboard": {

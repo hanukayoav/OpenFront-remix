@@ -21,7 +21,6 @@
     "instructions": "Инструкции",
     "how_to_play": "Како се игра",
     "advertise": "Рекламирај",
-    "wiki": "Вики",
     "privacy_policy": "Политика за приватност",
     "terms_of_service": "Услови за користење"
   },
@@ -461,8 +460,6 @@
     "not_enough_money": "Нема доволно пари"
   },
   "win_modal": {
-    "support_openfront": "Поддржи го OpenFront!",
-    "territory_pattern": "Купи шаблон за територија за да го поддржиш OpenFront!",
     "died": "Умре",
     "your_team": "Твојот тим победи!",
     "other_team": "Тимот {team} победи!",

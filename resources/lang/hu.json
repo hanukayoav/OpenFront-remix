@@ -962,10 +962,9 @@
   "main": {
     "account": "Fiók",
     "clans": "Klánok",
-    "copyright": "© OpenFront™ and Contributors",
+    "copyright": "© FrontierX and Contributors",
     "create": "Váróterem Létrehozása",
     "discord_avatar_alt": "Discord profilkép",
-    "github": "GitHub",
     "go_to_troubleshooting": "Menj a hibaelhárítási oldalra",
     "help": "Súgó",
     "join": "Csatlakozás váróteremhez",
@@ -983,8 +982,7 @@
     "terms_of_service": "Felhasználási feltételek",
     "title": "OpenFront (ALPHA)",
     "troubleshooting": "Hibaelhárítás",
-    "user_avatar_alt": "{username} profilképe",
-    "wiki": "Wiki"
+    "user_avatar_alt": "{username} profilképe"
   },
   "map": {
     "achiran": "Achiran",
@@ -1189,7 +1187,7 @@
   },
   "news_box": {
     "dismiss": "Elvetés",
-    "firefox_warning": "Az OpenFront.io nem működik jól [Firefox-alapú böngészőkkel](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). A legjobb teljesítmény érdekében [Chromium-alapú böngésző](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) használatát javasoljuk.",
+    "firefox_warning": "Az FrontierX nem működik jól [Firefox-alapú böngészőkkel](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). A legjobb teljesítmény érdekében [Chromium-alapú böngésző](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) használatát javasoljuk.",
     "go_to_item": "Ugrás a(z) {num} elemre",
     "news": "HÍREK",
     "tournament": "BAJNOKSÁG",
@@ -1446,12 +1444,6 @@
     "avatar_alt": "Steam profilkép",
     "default_name": "Steam Játékos"
   },
-  "steam_wishlist": {
-    "cta": "Kívánságlistázd most",
-    "on_steam": "OpenFront a Steamen",
-    "release": "2026 harmadik negyedévétől elérhető",
-    "title": "Add hozzá az OpenFrontot a kívánságlistádhoz Steamen!"
-  },
   "store": {
     "already_subscribed": "Már előfizettél.",
     "change_tier_failed": "Nem sikerült frissíteni az előfizetését. Kérjük, próbáld újra.",
@@ -1472,9 +1464,6 @@
     "insufficient_currency_body": "Még {amount, number} {currency}-re van szükséged a(z) {item} megvásárlásához.",
     "insufficient_currency_title": "Nem elegendő {currency}",
     "login_required": "Be kell jelentkezned ahhoz, hogy vásárolhass.",
-    "merch": "Bolt",
-    "merch_blurb": "Rendelj OpenFront-termékeket házhozszállítással!",
-    "merch_visit_store": "Áruház felkeresése",
     "no_crowns": "Nincsenek elérhető koronák. Nézz vissza később az új termékekért.",
     "no_effects": "Nincsenek elérhető effektek. Nézz vissza később az új termékekért.",
     "no_flags": "Nincs elérhető zászló. Nézz vissza később az új tárgyakért.",
@@ -1753,10 +1742,7 @@
   },
   "win_modal": {
     "died": "Meghaltál",
-    "discord_description": "Lépj kapcsolatba a játékosokkal, fedezz fel új funkciókat, és nyerj díjakat!",
     "exit": "Kilépés a játékból",
-    "join_discord": "Csatlakozz a Discord közösségünkhöz!",
-    "join_server": "Csatlakozás szerverhez",
     "keep": "Játék folytatása",
     "match_cancelled": "A mérkőzés törölve – nem jelent meg minden játékos a pályán.",
     "nation_won": "{nemzet} nemzet győzött!",
@@ -1765,8 +1751,6 @@
     "other_won": "{player} nyert!",
     "requeue": "Új játék",
     "spectate": "Megfigyel",
-    "support_openfront": "Támogasd az OpenFrontot!",
-    "territory_pattern": "Vásárolj egy territoriális mintát, hogy reklámmentes legyél!",
     "you_won": "Nyertél!",
     "your_team": "A csapatod nyert!",
     "youtube_tutorial": "Segítségre van szükséged?"

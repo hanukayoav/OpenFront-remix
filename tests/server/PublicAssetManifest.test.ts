@@ -7,6 +7,7 @@ import {
   buildPublicAssetManifest,
   clearPublicAssetManifestCache,
   createHashedPublicAssetFiles,
+  listRootPublicFiles,
 } from "../../src/server/PublicAssetManifest";
 
 describe("PublicAssetManifest", () => {
@@ -92,6 +93,16 @@ describe("PublicAssetManifest", () => {
       await fs.rm(tempDir, { recursive: true, force: true });
       tempDir = null;
     }
+  });
+
+  test("publishes both legal pages and their stylesheet at stable root paths", () => {
+    expect(listRootPublicFiles(path.join(process.cwd(), "resources"))).toEqual(
+      expect.arrayContaining([
+        "legal.css",
+        "privacy-policy.html",
+        "terms-of-service.html",
+      ]),
+    );
   });
 
   test("hashes manifest.json from its rewritten content", async () => {

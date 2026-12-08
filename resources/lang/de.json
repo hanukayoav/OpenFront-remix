@@ -30,7 +30,6 @@
     "join_lobby": "Lobby beitreten",
     "single_player": "Einzelspieler",
     "instructions": "Anleitung",
-    "wiki": "Wiki",
     "privacy_policy": "Datenschutzerklärung",
     "terms_of_service": "Nutzungsbedingungen",
     "reddit": "Reddit"
@@ -522,8 +521,6 @@
     "not_enough_money": "Nicht genug Geld"
   },
   "win_modal": {
-    "support_openfront": "Unterstütze OpenFront!",
-    "territory_pattern": "Kaufe ein Gebietsmuster, um werbefrei zu spielen!",
     "died": "Du bist gestorben",
     "your_team": "Dein Team hat gewonnen!",
     "other_team": "Team {team} hat gewonnen!",
@@ -536,9 +533,6 @@
     "ofm_winter": "OpenFront Masters Winterturnier!",
     "ofm_winter_description": "Nimm am Wettbewerbsturnier teil und tritt gegen die besten Spieler an",
     "join_tournament": "Turnier beitreten",
-    "join_discord": "Tritt unserer Discord-Community bei!",
-    "discord_description": "Vernetze dich mit anderen Spielern, erhalte Updates und tausche Strategien aus",
-    "join_server": "Server beitreten",
     "youtube_tutorial": "Brauchst du Hilfe?"
   },
   "leaderboard": {
