@@ -11,6 +11,7 @@ const BLOCKING_MODAL_SELECTORS = [
   'settings-modal [data-blocking-modal="true"]',
   'graphics-settings-modal [data-blocking-modal="true"]',
   'confirm-dialog, [data-confirm-dialog-overlay="true"]',
+  "player-feedback dialog[open]",
 ].join(", ");
 
 interface ActiveModalEntry {
@@ -54,9 +55,8 @@ export function focusTopmostModal(): void {
 }
 
 /**
- * Returns true when an in-game blocking modal (Basic Settings, Graphics
- * Settings, or ConfirmDialog) is currently open so gameplay input handlers
- * ignore shortcuts and camera controls behind it.
+ * Returns true when an in-game blocking modal is open so gameplay input
+ * handlers ignore shortcuts and camera controls behind it.
  */
 export function isBlockingInGameModalOpen(): boolean {
   if (typeof document === "undefined") return false;

@@ -258,6 +258,49 @@ describe("Solo playtest UX & accessibility regressions", () => {
   });
 
   describe("3. Homepage footer and promotions", () => {
+    it("routes all feedback categories to public FrontierX issue templates", async () => {
+      const footer = new Footer();
+      document.body.appendChild(footer);
+      await footer.updateComplete;
+      const feedback = footer.querySelector<
+        HTMLElement & { updateComplete: Promise<boolean> }
+      >("player-feedback")!;
+      await feedback.updateComplete;
+
+      expect(
+        feedback.querySelector('button[aria-haspopup="dialog"]'),
+      ).not.toBeNull();
+      const links = Array.from(
+        feedback.querySelectorAll<HTMLAnchorElement>("dialog li a"),
+      );
+      expect(links).toHaveLength(3);
+      const templates = [
+        "bug_report.md",
+        "feature_request.md",
+        "feature_improvement.md",
+      ];
+      expect(
+        links.map((link) => new URL(link.href).searchParams.get("template")),
+      ).toEqual(templates);
+      for (const [index, link] of links.entries()) {
+        const url = new URL(link.href);
+        expect(`${url.origin}${url.pathname}`).toBe(
+          "https://github.com/hanukayoav/OpenFront-remix/issues/new",
+        );
+        expect([...url.searchParams.keys()]).toEqual(["template"]);
+        expect(link.target).toBe("_blank");
+        expect(link.relList.contains("noreferrer")).toBe(true);
+        expect(
+          fs.existsSync(
+            path.join(".github", "ISSUE_TEMPLATE", templates[index]),
+          ),
+        ).toBe(true);
+      }
+      expect(feedback.querySelector("dialog > a")?.getAttribute("href")).toBe(
+        "https://github.com/hanukayoav/OpenFront-remix/issues",
+      );
+    });
+
     it("links to the FrontierX fork with a separate upstream OpenFront credit", async () => {
       const footer = new Footer();
       document.body.appendChild(footer);
@@ -319,7 +362,11 @@ describe("Solo playtest UX & accessibility regressions", () => {
       document.body.appendChild(footer);
       await footer.updateComplete;
       const externalLinks = [...footer.querySelectorAll<HTMLAnchorElement>("a")]
-        .filter((link) => link.origin !== window.location.origin)
+        .filter(
+          (link) =>
+            link.origin !== window.location.origin &&
+            !link.closest("player-feedback"),
+        )
         .map((link) => link.href);
       expect(externalLinks).toEqual([
         "https://github.com/hanukayoav/OpenFront-remix",

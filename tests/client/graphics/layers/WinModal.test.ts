@@ -7,7 +7,10 @@ import {
 import type { PurchaseButton } from "../../../../src/client/components/PurchaseButton";
 import "../../../../src/client/hud/layers/WinModal";
 import type { WinModal } from "../../../../src/client/hud/layers/WinModal";
+import type { GameView } from "../../../../src/client/view";
+import { EventBus } from "../../../../src/core/EventBus";
 import { RankedType } from "../../../../src/core/game/Game";
+import { GameUpdateType } from "../../../../src/core/game/GameUpdates";
 
 vi.mock("../../../../src/client/Utils", () => ({
   translateText: vi.fn((key: string) => {
@@ -124,6 +127,60 @@ describe("WinModal Requeue", () => {
       expect(hasRequeue).toBe(false);
     });
   });
+});
+
+describe("WinModal player feedback", () => {
+  it.each(["elimination", "match end"])(
+    "offers feedback immediately after %s while optional content loads",
+    async (result) => {
+      const modal = document.createElement("win-modal") as WinModal;
+      const won = result === "match end";
+      const player = {
+        isAlive: () => won,
+        hasSpawned: () => true,
+        isPlayer: () => true,
+        clientID: () => "winner",
+      };
+      modal.game = {
+        myPlayer: () => player,
+        playerByClientID: () => player,
+        inSpawnPhase: () => false,
+        config: () => ({ gameConfig: () => ({}) }),
+        updatesSinceLastTick: () => ({
+          [GameUpdateType.Win]: won
+            ? [{ winner: ["player", "winner"], allPlayersStats: [] }]
+            : [],
+        }),
+      } as unknown as GameView;
+      modal.eventBus = new EventBus();
+      vi.spyOn(modal, "loadPatternContent").mockReturnValue(
+        new Promise(() => {}),
+      );
+      const replaceState = vi
+        .spyOn(history, "replaceState")
+        .mockImplementation(() => {});
+      document.body.appendChild(modal);
+
+      try {
+        await modal.updateComplete;
+        expect(modal.querySelector("player-feedback")).toBeNull();
+
+        modal.tick();
+        await modal.updateComplete;
+        expect(
+          modal.querySelector('player-feedback button[aria-haspopup="dialog"]'),
+        ).not.toBeNull();
+
+        modal.hide();
+        await modal.updateComplete;
+        expect(modal.querySelector("player-feedback")).toBeNull();
+      } finally {
+        replaceState.mockRestore();
+        modal.destroy();
+        modal.remove();
+      }
+    },
+  );
 });
 
 describe("WinModal pattern promotion", () => {
