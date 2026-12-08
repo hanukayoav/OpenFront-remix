@@ -1,7 +1,7 @@
 # Example Nginx location blocks for routing FrontierX authentication & API endpoints
 # on Oracle Cloud (Ubuntu ARM) to the local frontierx-auth daemon (127.0.0.1:8787).
 #
-# Place inside the `server { ... }` block for openfront-2.duckdns.org BEFORE `location /`,
+# Place inside the `server { ... }` block for frontierx.dpdns.org BEFORE `location /`,
 # keeping `/api/create_game`, `/api/adminbot/create_game`, `/api/health`, and `/w<n>/`
 # routed to the OpenFront workers / Master process.
 #

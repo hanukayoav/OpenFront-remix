@@ -3,7 +3,6 @@ import {
   getApiBase,
   getAudience,
   getNews,
-  getPublicConfigUrl,
   getStreams,
 } from "../src/client/Api";
 import { ClientEnv } from "../src/client/ClientEnv";
@@ -57,15 +56,14 @@ describe("getAudience / getApiBase from BOOTSTRAP_CONFIG", () => {
     setConfig("openfront.io");
     expect(getAudience()).toBe("openfront.io");
     expect(getApiBase()).toBe("https://api.openfront.io");
-    expect(getPublicConfigUrl("news.json")).toBe(
-      "https://api.openfront.io/news.json",
-    );
   });
 });
 
 describe("FrontierX public API routing", () => {
   it("loads all three feeds from the game host under /api", async () => {
     setConfig("frontierx.dpdns.org");
+    expect(getApiBase()).toBe("https://frontierx.dpdns.org/api");
+    expect(ClientEnv.jwtIssuer()).toBe("https://frontierx.dpdns.org/api");
     const cosmetics = { patterns: {}, flags: {} };
     const streams = {
       verifiedAt: "1970-01-01T00:00:00.000Z",
