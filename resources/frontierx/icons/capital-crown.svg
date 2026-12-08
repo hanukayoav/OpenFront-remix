@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-crown-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#b4690e"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 44 L12 19 L23 31 L32 13 L41 31 L52 19 L56 44 Z" fill="url(#fx-crown-gold)" stroke="#060d18" stroke-width="2.8" stroke-linejoin="round"/>
+  <rect x="10" y="46" width="44" height="8" rx="2.5" fill="#0b1626" stroke="#f5b942" stroke-width="2.5"/>
+  <polygon points="32,27 36,33 32,39 28,33" fill="#00c8ff" stroke="#060d18" stroke-width="1.5"/>
+  <circle cx="32" cy="11" r="3" fill="#f1f6fc"/>
+  <circle cx="12" cy="17" r="2.6" fill="#fde68a"/>
+  <circle cx="52" cy="17" r="2.6" fill="#fde68a"/>
+</svg>

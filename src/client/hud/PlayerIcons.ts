@@ -1,19 +1,17 @@
 import { assetUrl } from "../../core/AssetUrls";
+import { getFrontierXIconUrl } from "../../core/assets/FrontierXAssets";
 import { AllPlayers, Nukes } from "../../core/game/Game";
 import { GameView, PlayerView } from "../view";
-const allianceRequestBlackIcon = assetUrl(
-  "images/AllianceRequestBlackIcon.svg",
-);
-const allianceRequestWhiteIcon = assetUrl(
-  "images/AllianceRequestWhiteIcon.svg",
-);
-const crownIcon = assetUrl("images/CrownIcon.svg");
+
+const allianceRequestBlackIcon = getFrontierXIconUrl("allianceRequest");
+const allianceRequestWhiteIcon = getFrontierXIconUrl("allianceRequest");
+const crownIcon = getFrontierXIconUrl("capitalCrown");
 const disconnectedIcon = assetUrl("images/DisconnectedIcon.svg");
-const embargoBlackIcon = assetUrl("images/EmbargoBlackIcon.svg");
-const embargoWhiteIcon = assetUrl("images/EmbargoWhiteIcon.svg");
+const embargoBlackIcon = getFrontierXIconUrl("embargo");
+const embargoWhiteIcon = getFrontierXIconUrl("embargo");
 const nukeRedIcon = assetUrl("images/NukeIconRed.svg");
 const nukeWhiteIcon = assetUrl("images/NukeIconWhite.svg");
-const targetIcon = assetUrl("images/TargetIcon.svg");
+const targetIcon = getFrontierXIconUrl("targetLock");
 const doomsdayClockIcon = assetUrl("images/DoomsdayClockSkull.svg");
 
 const DOOMSDAY_CLOCK_ICON_ID = "doomsday-clock" as const;

@@ -1,15 +1,26 @@
 /**
- * OpenFront Customisable Interactive Avatars and Screen Shake Architecture
+ * FrontierX Customisable Interactive Avatars and Screen Shake Architecture
  *
- * Implements player capital avatars with real-time state machines:
- * - Configuration: Persisted customisation for skin tone, shirt colour, and hair colour.
- * - Positioning: Rendered cleanly on the dynamic layer above the capital node so territory numbers remain visible.
- * - Action State Machine:
- *   - Idle State: Subtle vertical bobbing calculation using Math.sin on the tick variable.
- *   - Attacking State: Computes Math.atan2 to enemy target node; rotates arm primitive toward the target for troop deployment.
- *   - Victory State: Raises both arms in celebration upon capturing enemy capitals or securing supply drops.
- * - Visual Polish: 4-frame camera jitter screen shake between +2px and -2px.
+ * Implements player capital avatars with live state machines:
+ * 1. Configuration: Persisted customisation for skin tone, shirt colour, hair
+ *    colour, FrontierX commander emblem, cosmetic frame, and territory pattern.
+ * 2. Positioning: Rendered cleanly on the dynamic layer above the capital node
+ *    so territory numbers remain visible.
+ * 3. Action State Machine: Idle bobbing, attacking aim rotation, and victory
+ *    celebration with short camera screen shake feedback.
  */
+
+import {
+  type FrontierXEmblemId,
+  type FrontierXFrameId,
+  type FrontierXPaletteId,
+  type FrontierXPatternId,
+  FRONTIERX_FRAMES,
+  isFrontierXEmblemId,
+  isFrontierXFrameId,
+  isFrontierXPaletteId,
+  isFrontierXPatternId,
+} from "../../../core/assets/FrontierXAssets";
 
 export const AVATAR_MIN_SCALE = 0.9;
 export const AVATAR_MAX_SCALE = 3.8;
@@ -41,12 +52,20 @@ export interface AvatarColorConfig {
   skinTone: string;
   shirtColor: string;
   hairColor: string;
+  emblemId?: FrontierXEmblemId;
+  frameId?: FrontierXFrameId;
+  patternId?: FrontierXPatternId;
+  paletteId?: FrontierXPaletteId;
 }
 
 export const DEFAULT_AVATAR_CONFIG: AvatarColorConfig = {
   skinTone: "#fed7aa", // Warm fair tone
-  shirtColor: "#3b82f6", // Vibrant electric blue
+  shirtColor: "#0084d1", // Aegis Cobalt
   hairColor: "#451a03", // Deep dark brown
+  emblemId: "aegisCrest",
+  frameId: "aegisCyan",
+  patternId: "aegis_hex",
+  paletteId: "aegis_cyan",
 };
 
 export const AVATAR_SKIN_PRESETS = [
@@ -59,14 +78,14 @@ export const AVATAR_SKIN_PRESETS = [
 ];
 
 export const AVATAR_SHIRT_PRESETS = [
-  "#ef4444", // Crimson Red
-  "#3b82f6", // Azure Blue
-  "#10b981", // Emerald Green
-  "#8b5cf6", // Royal Purple
-  "#f59e0b", // Amber Gold
-  "#475569", // Stealth Slate
-  "#ec4899", // Neon Rose
-  "#06b6d4", // Electric Cyan
+  "#0084d1", // Aegis Cobalt
+  "#00c8ff", // Frontier Cyan
+  "#f5b942", // Command Brass
+  "#ef4444", // Vanguard Crimson
+  "#22c55e", // Tactical Emerald
+  "#12233b", // Obsidian Steel
+  "#8b5cf6", // Imperial Violet
+  "#ec4899", // Signal Rose
 ];
 
 export const AVATAR_HAIR_PRESETS = [
@@ -75,7 +94,7 @@ export const AVATAR_HAIR_PRESETS = [
   "#92400e", // Auburn Chestnut
   "#fde047", // Golden Blonde
   "#e2e8f0", // Platinum Silver
-  "#06b6d4", // Cyber Cyan
+  "#00c8ff", // Frontier Cyan
   "#f43f5e", // Scarlet
 ];
 
@@ -86,14 +105,30 @@ export function loadAvatarConfig(): AvatarColorConfig {
     if (typeof localStorage !== "undefined") {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
+        const parsed = JSON.parse(raw) as Partial<AvatarColorConfig>;
         if (parsed.skinTone && parsed.shirtColor && parsed.hairColor) {
-          return parsed;
+          return {
+            skinTone: parsed.skinTone,
+            shirtColor: parsed.shirtColor,
+            hairColor: parsed.hairColor,
+            emblemId: isFrontierXEmblemId(parsed.emblemId)
+              ? parsed.emblemId
+              : DEFAULT_AVATAR_CONFIG.emblemId,
+            frameId: isFrontierXFrameId(parsed.frameId)
+              ? parsed.frameId
+              : DEFAULT_AVATAR_CONFIG.frameId,
+            patternId: isFrontierXPatternId(parsed.patternId)
+              ? parsed.patternId
+              : DEFAULT_AVATAR_CONFIG.patternId,
+            paletteId: isFrontierXPaletteId(parsed.paletteId)
+              ? parsed.paletteId
+              : DEFAULT_AVATAR_CONFIG.paletteId,
+          };
         }
       }
     }
   } catch {
-    // Fall back to default on parse/storage error
+    // Fall back to default on parse or storage error
   }
   return { ...DEFAULT_AVATAR_CONFIG };
 }
@@ -198,6 +233,10 @@ export class AvatarSystem {
     if (config.skinTone || config.skin) this.localConfig.skinTone = config.skinTone ?? config.skin!;
     if (config.shirtColor || config.shirt) this.localConfig.shirtColor = config.shirtColor ?? config.shirt!;
     if (config.hairColor || config.hair) this.localConfig.hairColor = config.hairColor ?? config.hair!;
+    if (isFrontierXEmblemId(config.emblemId)) this.localConfig.emblemId = config.emblemId;
+    if (isFrontierXFrameId(config.frameId)) this.localConfig.frameId = config.frameId;
+    if (isFrontierXPatternId(config.patternId)) this.localConfig.patternId = config.patternId;
+    if (isFrontierXPaletteId(config.paletteId)) this.localConfig.paletteId = config.paletteId;
     saveAvatarConfig(this.localConfig);
     const local = this.getLocalAvatar();
     if (local) {
@@ -483,15 +522,35 @@ export class AvatarSystem {
         ctx.scale(effectiveScale, effectiveScale);
         ctx.translate(-capitalX, -capitalY);
       }
+      // Cosmetic Aegis command pedestal ring matching selected frame
+      const frameId = isFrontierXFrameId(config.frameId)
+        ? config.frameId
+        : "none";
+      if (frameId !== "none") {
+        const frameAccent = FRONTIERX_FRAMES[frameId].accentColor ?? "#00c8ff";
+        ctx.strokeStyle = frameAccent;
+        ctx.lineWidth = frameId === "vanguardDual" ? 1.8 : 1.4;
+        ctx.beginPath();
+        ctx.ellipse(ax, capitalY - 7, 9.5, 3.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (frameId === "vanguardDual") {
+          ctx.strokeStyle = "#00c8ff";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.ellipse(ax, capitalY - 7, 11.5, 4.4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
       // Contact shadow below feet
       ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
       ctx.beginPath();
       ctx.ellipse(ax, capitalY - 7, 7, 2.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Mini golden capital crown above head
-      ctx.fillStyle = "#facc15";
-      ctx.strokeStyle = "#ca8a04";
+      // Command Brass capital crown above head
+      ctx.fillStyle = "#f5b942";
+      ctx.strokeStyle = "#060d18";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(ax - 5, ay - 11);
@@ -504,6 +563,8 @@ export class AvatarSystem {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = "#00c8ff";
+      ctx.fillRect(ax - 0.75, ay - 10.5, 1.5, 1.5);
 
       // Torso / Shirt primitive
       ctx.fillStyle = config.shirtColor;

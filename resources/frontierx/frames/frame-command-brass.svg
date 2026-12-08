@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fx-fr-brass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f5b942"/>
+      <stop offset="100%" stop-color="#b4690e"/>
+    </linearGradient>
+  </defs>
+  <polygon points="21,4 43,4 60,21 60,43 43,60 21,60 4,43 4,21" fill="none" stroke="url(#fx-fr-brass)" stroke-width="3.4" stroke-linejoin="round"/>
+  <polygon points="23,8 41,8 56,23 56,41 41,56 23,56 8,41 8,23" fill="none" stroke="#fde68a" stroke-opacity="0.45" stroke-width="1.2"/>
+  <polygon points="32,1 36,6 32,10 28,6" fill="#fde68a" stroke="#060d18" stroke-width="1"/>
+  <polygon points="32,54 36,58 32,63 28,58" fill="#f5b942" stroke="#060d18" stroke-width="1"/>
+</svg>

@@ -1,7 +1,6 @@
 import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
-import { assetUrl } from "../../../core/AssetUrls";
 import { EventBus } from "../../../core/EventBus";
 import { ClientID } from "../../../core/Schemas";
 import { Config } from "../../../core/configuration/Config";
@@ -20,8 +19,8 @@ import {
 } from "../../Utils";
 import { GameView } from "../../view";
 import { PlayerView } from "../../view/PlayerView";
-import { goldCoinIcon, soldierIcon } from "../HotbarIcons";
-const swordIcon = assetUrl("images/SwordIcon.svg");
+import { expansionIcon, goldCoinIcon, soldierIcon } from "../HotbarIcons";
+const swordIcon = expansionIcon;
 
 @customElement("control-panel")
 export class ControlPanel extends LitElement implements Controller {

@@ -1,4 +1,5 @@
 import { assetUrl } from "../../core/AssetUrls";
+import { getFrontierXIconUrl } from "../../core/assets/FrontierXAssets";
 
 export const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 export const cityIcon = assetUrl("images/CityIconWhite.svg");
@@ -17,6 +18,11 @@ export const profileIcon = assetUrl("images/ProfileIcon.svg");
 export const guildIcon = assetUrl("images/GuildIconWhite.svg");
 export const teamIcon = assetUrl("images/TeamIconSolidWhite.svg");
 export const upperLimitIcon = assetUrl("images/UpperLimitIcon.svg");
-export const allianceIcon = assetUrl("images/AllianceIcon.svg");
-export const traitorIcon = assetUrl("images/TraitorIcon.svg");
+export const allianceIcon = getFrontierXIconUrl("alliance");
+export const traitorIcon = getFrontierXIconUrl("truceBroken");
 export const tankFactoryIcon = assetUrl("images/TankFactory.svg");
+export const expansionIcon = getFrontierXIconUrl("expansion");
+export const navalTransportIcon = getFrontierXIconUrl("navalTransport");
+export const capitalCrownIcon = getFrontierXIconUrl("capitalCrown");
+export const targetLockIcon = getFrontierXIconUrl("targetLock");
+export const embargoIcon = getFrontierXIconUrl("embargo");

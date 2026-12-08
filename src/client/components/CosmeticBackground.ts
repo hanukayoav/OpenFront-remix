@@ -1,21 +1,29 @@
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import {
+  getFrontierXPlayerPattern,
+  isFrontierXPaletteId,
+  isFrontierXPatternId,
+} from "../../core/assets/FrontierXAssets";
+import {
   PATTERN_KEY,
   USER_SETTINGS_CHANGED_EVENT,
 } from "../../core/game/UserSettings";
 import { PlayerPattern, PlayerSkin } from "../../core/Schemas";
 import { getPlayerCosmetics } from "../Cosmetics";
+import { loadAvatarConfig } from "../graphics/engine/AvatarSystem";
+import { FRONTIERX_LOADOUT_CHANGED_EVENT } from "./AvatarCustomizer";
 import { generatePreviewDataUrl } from "./PatternPreview";
 
-// Fills its (positioned) parent with the local player's selected cosmetic, so the
-// identity bubble reads like that player's territory does in-game. Skin texture wins
-// over pattern (same precedence as in-game); nothing selected -> renders nothing, so
-// the bubble's base surface shows through. Re-reads on cosmetic change (skin button).
+// Fills its positioned parent with the local player selected cosmetic so the
+// identity bar reads like their territory in game. Store skins win over store
+// patterns, and when neither is equipped the selected built in FrontierX
+// territory pattern provides a cohesive Aegis Command backdrop.
 @customElement("cosmetic-background")
 export class CosmeticBackground extends LitElement {
   @state() private pattern: PlayerPattern | null = null;
   @state() private skin: PlayerSkin | null = null;
+  @state() private frontierXPattern: PlayerPattern | null = null;
   private abort: AbortController | null = null;
   private loadGen = 0;
 
@@ -26,12 +34,17 @@ export class CosmeticBackground extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.abort = new AbortController();
-    // Listener before the initial load, so a change fired mid-request isn't missed.
     window.addEventListener(
       `${USER_SETTINGS_CHANGED_EVENT}:${PATTERN_KEY}`,
       () => void this.load(),
       { signal: this.abort.signal },
     );
+    window.addEventListener(
+      FRONTIERX_LOADOUT_CHANGED_EVENT,
+      () => this.syncFrontierXPattern(),
+      { signal: this.abort.signal },
+    );
+    this.syncFrontierXPattern();
     void this.load();
   }
 
@@ -41,8 +54,23 @@ export class CosmeticBackground extends LitElement {
     this.abort = null;
   }
 
+  private syncFrontierXPattern() {
+    const config = loadAvatarConfig();
+    if (isFrontierXPatternId(config.patternId)) {
+      const paletteId = isFrontierXPaletteId(config.paletteId)
+        ? config.paletteId
+        : undefined;
+      this.frontierXPattern = getFrontierXPlayerPattern(
+        config.patternId,
+        paletteId,
+      );
+    } else {
+      this.frontierXPattern = null;
+    }
+  }
+
   private async load() {
-    const gen = ++this.loadGen; // overlapping loads: only the newest may apply
+    const gen = ++this.loadGen;
     const c = await getPlayerCosmetics();
     if (gen !== this.loadGen || !this.isConnected) return;
     this.pattern = c.pattern ?? null;
@@ -57,11 +85,13 @@ export class CosmeticBackground extends LitElement {
           .url}');background-size:cover;background-position:center"
       ></div>`;
     }
-    if (this.pattern) {
-      const url = generatePreviewDataUrl(this.pattern);
+    const activePattern = this.pattern ?? this.frontierXPattern;
+    if (activePattern) {
+      const url = generatePreviewDataUrl(activePattern);
       if (!url) return nothing;
+      const opacityClass = this.pattern ? "opacity-100" : "opacity-35";
       return html`<div
-        class="w-full h-full pointer-events-none [image-rendering:pixelated]"
+        class="w-full h-full pointer-events-none [image-rendering:pixelated] ${opacityClass}"
         style="background-image:url('${url}');background-repeat:repeat;background-size:auto 100%"
       ></div>`;
     }
