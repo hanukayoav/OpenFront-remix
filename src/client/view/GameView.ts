@@ -158,8 +158,10 @@ export class GameView implements GameMap {
     private _myClanTag: string | null,
     private _gameID: GameID,
     humans: Player[],
+    extraNationFlags?: ReadonlyArray<{ name: string; flag: string }>,
   ) {
     this._map = this._mapData.gameMap;
+    this._map.tileStateBuffer().fill(0);
     this.lastUpdate = null;
     this.unitGrid = new UnitGrid(this._map);
     this._cosmetics = new Map(
@@ -178,6 +180,13 @@ export class GameView implements GameMap {
       this._cosmetics.set(extra.name, {
         flag: extra.flag ? `/flags/${extra.flag}.svg` : undefined,
       } satisfies PlayerCosmetics);
+    }
+    if (extraNationFlags) {
+      for (const nation of extraNationFlags) {
+        this._cosmetics.set(nation.name, {
+          flag: nation.flag ? `/flags/${nation.flag}.svg` : undefined,
+        } satisfies PlayerCosmetics);
+      }
     }
 
     const mapW = this._map.width();

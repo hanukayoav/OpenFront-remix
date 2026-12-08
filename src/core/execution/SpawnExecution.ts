@@ -71,6 +71,10 @@ export class SpawnExecution implements Execution {
     // choosing. init() still sees the phase for a last-tick pick but not for
     // anything sent afterwards, and runs identically on every client, so a
     // rejected intent is a deterministic no-op rather than a desync.
+    if (this.fromIntent && this.mg.config().isNationsScenario()) {
+      return;
+    }
+
     if (this.fromIntent && !this.queuedDuringSpawnPhase) {
       return;
     }

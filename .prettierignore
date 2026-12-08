@@ -6,6 +6,8 @@ dist/
 coverage/
 frontierx_branding_concepts_report.md
 frontierx_v1_0_5_branding_release_report.md
+countries-2026-12.json
+resources/nations/
 
 # Legacy and pre-existing unformatted files on origin/main
 .github/workflows/deploy-oci.yml

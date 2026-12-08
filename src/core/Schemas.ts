@@ -423,6 +423,12 @@ export const GameConfigSchema = z.object({
         .optional(),
     })
     .optional(),
+  nationsScenario: z
+    .object({
+      scenarioId: z.literal("frontierx-nations-2026-12"),
+      playerCountryId: z.string().min(1).max(32),
+    })
+    .optional(),
 });
 
 export const TeamSchema = z.string();

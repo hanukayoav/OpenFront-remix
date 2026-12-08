@@ -9,10 +9,12 @@ import { WinCheckExecution } from "./execution/WinCheckExecution";
 import {
   AllPlayers,
   BuildableUnit,
+  Cell,
   Game,
   GameType,
   GameUpdates,
   NameViewData,
+  Nation,
   Player,
   PlayerActions,
   PlayerBorderTiles,
@@ -29,15 +31,34 @@ import { GameMapLoader } from "./game/GameMapLoader";
 import { ErrorUpdate, GameUpdateViewData } from "./game/GameUpdates";
 import { createNationsForGame } from "./game/NationCreation";
 import { loadTerrainMap as loadGameMap } from "./game/TerrainMapLoader";
+import {
+  defaultNationsDataLoader,
+  NationsDataLoader,
+} from "./nations/NationsDataLoader";
+import { NationsScenarioInitExecution } from "./nations/NationsScenarioInitExecution";
+import {
+  DecodedOwnershipGrid,
+  getNationById,
+  getPlayableNations,
+  nationPlayerId,
+  NationsDataset,
+} from "./nations/NationsTypes";
 import { PseudoRandom } from "./PseudoRandom";
 import { ClientID, GameStartInfo, Turn } from "./Schemas";
 import { simpleHash } from "./Util";
+
+interface NationsRuntimeInit {
+  dataset: NationsDataset;
+  ownershipGrid: DecodedOwnershipGrid;
+  aiNationsByCountryId: Map<string, Nation>;
+}
 
 export async function createGameRunner(
   gameStart: GameStartInfo,
   clientID: ClientID | undefined,
   mapLoader: GameMapLoader,
   callBack: (gu: GameUpdateViewData | ErrorUpdate) => void,
+  nationsLoader: NationsDataLoader = defaultNationsDataLoader,
 ): Promise<GameRunner> {
   const config = new Config(gameStart.config, null, false, gameStart.listed);
   const gameMap = await loadGameMap(
@@ -48,26 +69,88 @@ export async function createGameRunner(
   );
   const random = new PseudoRandom(simpleHash(gameStart.gameID));
 
-  const humans = gameStart.players.map((p) => {
-    return new PlayerInfo(
-      p.username,
-      PlayerType.Human,
-      p.clientID,
-      random.nextID(),
-      p.isLobbyCreator ?? false,
-      p.clanTag,
-      p.friends ?? [],
-      p.teamIndex ?? null,
-    );
-  });
+  let humans: PlayerInfo[];
+  let nations: Nation[];
+  let nationsInit: NationsRuntimeInit | undefined;
 
-  const nations = createNationsForGame(
-    gameStart,
-    gameMap.nations,
-    gameMap.additionalNations,
-    humans.length,
-    random,
-  );
+  if (gameStart.config.nationsScenario) {
+    const { playerCountryId } = gameStart.config.nationsScenario;
+    const [dataset, ownershipGrid] = await Promise.all([
+      nationsLoader.loadDataset(),
+      nationsLoader.loadOwnershipGrid(),
+    ]);
+    const selected = getNationById(dataset, playerCountryId);
+    if (!selected || !selected.playable || selected.spawn === null) {
+      throw new Error(
+        `Country "${playerCountryId}" is not playable in FrontierX Nations`,
+      );
+    }
+
+    const humanSource = gameStart.players[0];
+    if (!humanSource) {
+      throw new Error("Nations scenario requires a human player entry");
+    }
+
+    humans = [
+      new PlayerInfo(
+        selected.name,
+        PlayerType.Human,
+        humanSource.clientID,
+        nationPlayerId(selected.id),
+        humanSource.isLobbyCreator ?? false,
+        humanSource.clanTag,
+        humanSource.friends ?? [],
+        humanSource.teamIndex ?? null,
+      ),
+    ];
+
+    nations = [];
+    const aiNationsByCountryId = new Map<string, Nation>();
+    for (const entry of getPlayableNations(dataset)) {
+      if (entry.id === selected.id || entry.spawn === null) {
+        continue;
+      }
+      const pInfo = new PlayerInfo(
+        entry.name,
+        PlayerType.Nation,
+        null,
+        nationPlayerId(entry.id),
+      );
+      const nation = new Nation(
+        new Cell(entry.spawn[0], entry.spawn[1]),
+        pInfo,
+      );
+      nations.push(nation);
+      aiNationsByCountryId.set(entry.id, nation);
+    }
+
+    nationsInit = {
+      dataset,
+      ownershipGrid,
+      aiNationsByCountryId,
+    };
+  } else {
+    humans = gameStart.players.map((p) => {
+      return new PlayerInfo(
+        p.username,
+        PlayerType.Human,
+        p.clientID,
+        random.nextID(),
+        p.isLobbyCreator ?? false,
+        p.clanTag,
+        p.friends ?? [],
+        p.teamIndex ?? null,
+      );
+    });
+
+    nations = createNationsForGame(
+      gameStart,
+      gameMap.nations,
+      gameMap.additionalNations,
+      humans.length,
+      random,
+    );
+  }
 
   const game: Game = createGame(
     humans,
@@ -87,6 +170,7 @@ export async function createGameRunner(
       gameStart.tribes?.map((t) => t.name),
     ),
     callBack,
+    nationsInit,
   );
   gr.init();
   return gr;
@@ -104,22 +188,34 @@ export class GameRunner {
     public game: Game,
     private execManager: Executor,
     private callBack: (gu: GameUpdateViewData | ErrorUpdate) => void,
+    private readonly nationsInit?: NationsRuntimeInit,
   ) {}
 
   init() {
-    if (this.game.config().gameConfig().gameType !== GameType.Singleplayer) {
-      this.game.addExecution(new SpawnTimerExecution());
-    }
-    if (this.game.config().spawnNations()) {
-      this.game.addExecution(...this.execManager.nationExecutions());
-    }
-    if (this.game.config().isRandomSpawn()) {
-      this.game.addExecution(...this.execManager.spawnPlayers());
-    }
-    if (this.game.config().bots() > 0) {
+    if (this.nationsInit) {
       this.game.addExecution(
-        ...this.execManager.spawnTribes(this.game.config().bots()),
+        new NationsScenarioInitExecution(
+          this.execManager.gameId(),
+          this.nationsInit.dataset,
+          this.nationsInit.ownershipGrid,
+          this.nationsInit.aiNationsByCountryId,
+        ),
       );
+    } else {
+      if (this.game.config().gameConfig().gameType !== GameType.Singleplayer) {
+        this.game.addExecution(new SpawnTimerExecution());
+      }
+      if (this.game.config().spawnNations()) {
+        this.game.addExecution(...this.execManager.nationExecutions());
+      }
+      if (this.game.config().isRandomSpawn()) {
+        this.game.addExecution(...this.execManager.spawnPlayers());
+      }
+      if (this.game.config().bots() > 0) {
+        this.game.addExecution(
+          ...this.execManager.spawnTribes(this.game.config().bots()),
+        );
+      }
     }
     this.game.addExecution(new WinCheckExecution());
     const supplyDropCfg = this.game.config().supplyDropConfig();

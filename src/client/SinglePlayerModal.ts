@@ -41,6 +41,14 @@ import {
   toOptionalNumber,
 } from "./utilities/GameConfigHelpers";
 
+import { defaultNationsDataLoader } from "../core/nations/NationsDataLoader";
+import {
+  getNationById,
+  NATIONS_SCENARIO_ID,
+  NationsDataset,
+} from "../core/nations/NationsTypes";
+import "./components/nations/NationsPickerPanel";
+import "./components/nations/NationsRankingsPanel";
 import { terrainMapFileLoader } from "./TerrainMapFileLoader";
 
 const DEFAULT_OPTIONS = {
@@ -163,7 +171,79 @@ export class SinglePlayerModal extends BaseModal {
   @state() private doomsdayClockSpeed: DoomsdayClockSpeed =
     DEFAULT_OPTIONS.doomsdayClockSpeed;
 
+  // FrontierX Nations Solo mode state (scoped strictly to Nations/Rankings tabs)
+  @state() private nationsDataset: NationsDataset | null = null;
+  @state() private nationsOwnershipGrid: Uint8Array | null = null;
+  @state() private nationsTerrainBin: Uint8Array | null = null;
+  @state() private nationsLoading: boolean = false;
+  @state() private nationsLoadError: string | null = null;
+  @state() private selectedNationId: string = "USA";
+  @state() private nationsDifficulty: Difficulty = Difficulty.Medium;
+
   private mapLoader = terrainMapFileLoader;
+
+  protected override modalConfig() {
+    return {
+      maxWidth:
+        this.activeTab === "nations" || this.activeTab === "rankings"
+          ? "1080px"
+          : undefined,
+      tabs: [
+        {
+          key: "classic",
+          label: translateText("single_modal.tab_classic") || "Standard",
+        },
+        {
+          key: "nations",
+          label: translateText("single_modal.tab_nations") || "Nations",
+        },
+        {
+          key: "rankings",
+          label:
+            translateText("single_modal.tab_rankings") || "Country Rankings",
+        },
+      ],
+    };
+  }
+
+  protected override onTabEnter(key: string): void {
+    if (key === "nations" || key === "rankings") {
+      void this.ensureNationsDataLoaded();
+    }
+  }
+
+  private async ensureNationsDataLoaded(): Promise<void> {
+    if (
+      this.nationsDataset &&
+      this.nationsOwnershipGrid &&
+      this.nationsTerrainBin
+    ) {
+      return;
+    }
+    if (this.nationsLoading) {
+      return;
+    }
+    this.nationsLoading = true;
+    this.nationsLoadError = null;
+    try {
+      const [dataset, decodedGrid, terrainBin] = await Promise.all([
+        defaultNationsDataLoader.loadDataset(),
+        defaultNationsDataLoader.loadOwnershipGrid(),
+        this.mapLoader.getMapData(GameMapType.World).mapBin(),
+      ]);
+      this.nationsDataset = dataset;
+      this.nationsOwnershipGrid = decodedGrid.grid;
+      this.nationsTerrainBin = terrainBin;
+    } catch (err) {
+      console.error("Failed to load FrontierX Nations data:", err);
+      this.nationsLoadError =
+        err instanceof Error
+          ? err.message
+          : translateText("nations.load_error");
+    } finally {
+      this.nationsLoading = false;
+    }
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -338,7 +418,79 @@ export class SinglePlayerModal extends BaseModal {
     </div>`;
   }
 
-  protected renderBody() {
+  private renderNationsLoadError(): TemplateResult {
+    return html`
+      <div class="flex flex-col items-center justify-center py-16 px-6 gap-3">
+        <p class="text-sm text-red-300 text-center">
+          ${translateText("nations.load_error")}
+        </p>
+        <p class="text-xs text-white/45 text-center">
+          ${this.nationsLoadError}
+        </p>
+        <button
+          type="button"
+          class="px-4 py-2 rounded-xl bg-malibu-blue hover:bg-aquarius text-xs font-bold uppercase tracking-wider text-white cursor-pointer"
+          @click=${() => {
+            this.nationsLoadError = null;
+            void this.ensureNationsDataLoaded();
+          }}
+        >
+          ${translateText("nations.retry")}
+        </button>
+      </div>
+    `;
+  }
+
+  protected renderBody(tab: string) {
+    if (tab === "nations") {
+      if (this.nationsLoadError) {
+        return this.renderNationsLoadError();
+      }
+      return html`
+        <nations-picker-panel
+          class="block h-full"
+          .nationsData=${this.nationsDataset}
+          .ownershipGrid=${this.nationsOwnershipGrid}
+          .terrainBin=${this.nationsTerrainBin}
+          .selectedCountryId=${this.selectedNationId}
+          .selectedDifficulty=${this.nationsDifficulty}
+          @nation-selected=${(e: CustomEvent<{ countryId: string }>) => {
+            this.selectedNationId = e.detail.countryId;
+          }}
+          @nations-difficulty-selected=${(
+            e: CustomEvent<{ difficulty: Difficulty }>,
+          ) => {
+            this.nationsDifficulty = e.detail.difficulty;
+          }}
+          @open-nations-rankings=${() => {
+            this.setActiveTab("rankings");
+          }}
+          @start-nations-match=${(e: CustomEvent<{ countryId: string }>) => {
+            void this.startNationsGame(e.detail.countryId);
+          }}
+        ></nations-picker-panel>
+      `;
+    }
+
+    if (tab === "rankings") {
+      if (this.nationsLoadError) {
+        return this.renderNationsLoadError();
+      }
+      return html`
+        <nations-rankings-panel
+          class="block h-full"
+          .nationsData=${this.nationsDataset}
+          .selectedCountryId=${this.selectedNationId}
+          @ranking-country-selected=${(
+            e: CustomEvent<{ countryId: string }>,
+          ) => {
+            this.selectedNationId = e.detail.countryId;
+            this.setActiveTab("nations");
+          }}
+        ></nations-rankings-panel>
+      `;
+    }
+
     const inputCards = [
       html`<toggle-input-card
         .labelKey=${"single_modal.max_timer"}
@@ -909,6 +1061,74 @@ export class SinglePlayerModal extends BaseModal {
               supplyDropFrequency: loadMutators().dropFrequency,
             },
             lobbyCreatedAt: Date.now(), // ms; server should be authoritative in MP
+          },
+          source: "singleplayer",
+        } satisfies JoinLobbyEvent,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this.close();
+  }
+
+  private async startNationsGame(countryId: string) {
+    if (!this.nationsDataset) {
+      await this.ensureNationsDataLoaded();
+    }
+    if (!this.nationsDataset) {
+      return;
+    }
+    const selected = getNationById(this.nationsDataset, countryId);
+    if (!selected || !selected.playable) {
+      return;
+    }
+
+    const clientID = generateID();
+    const gameID = generateID();
+
+    await crazyGamesSDK.requestMidgameAd();
+
+    const baseCosmetics = await getPlayerCosmetics();
+    const nationCosmetics = {
+      ...baseCosmetics,
+      flag: `/flags/${selected.flag}.svg`,
+    };
+
+    this.dispatchEvent(
+      new CustomEvent("join-lobby", {
+        detail: {
+          gameID,
+          gameStartInfo: {
+            gameID,
+            players: [
+              {
+                clientID,
+                username: selected.name,
+                clanTag: null,
+                cosmetics: nationCosmetics,
+              },
+            ],
+            config: {
+              gameMap: GameMapType.World,
+              gameMapSize: GameMapSize.Normal,
+              gameType: GameType.Singleplayer,
+              gameMode: GameMode.FFA,
+              difficulty: this.nationsDifficulty,
+              bots: 0,
+              nations: "disabled",
+              infiniteGold: false,
+              donateGold: false,
+              donateTroops: false,
+              infiniteTroops: false,
+              instantBuild: false,
+              randomSpawn: false,
+              nationsScenario: {
+                scenarioId: NATIONS_SCENARIO_ID,
+                playerCountryId: selected.id,
+              },
+              supplyDropFrequency: loadMutators().dropFrequency,
+            },
+            lobbyCreatedAt: Date.now(),
           },
           source: "singleplayer",
         } satisfies JoinLobbyEvent,

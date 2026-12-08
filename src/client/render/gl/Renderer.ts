@@ -717,6 +717,11 @@ export class GPURenderer {
     tileState: Uint16Array,
     changedTiles: readonly number[],
   ): void {
+    if (changedTiles.length > 50_000) {
+      this.territoryPass.setLiveRef(tileState);
+      this.tacticalOverlayPass.updateDensityFromTiles(tileState);
+      return;
+    }
     this.territoryPass.applyLiveDelta(tileState, changedTiles);
     // Patches only the changed neighbourhood, and only while the overlay is
     // visible. This used to rescan the whole map every tick.

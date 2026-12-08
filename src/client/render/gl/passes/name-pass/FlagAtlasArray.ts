@@ -36,6 +36,7 @@ export class FlagAtlasArray {
 
   private entries = new Map<string, PendingEntry>();
   private onLayerReady: (url: string, layer: number) => void;
+  private mipmapsDirty = false;
 
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -122,6 +123,7 @@ export class FlagAtlasArray {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.deleteFramebuffer(fb);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    this.mipmapsDirty = false;
 
     gl.deleteTexture(this.tex);
     this.tex = newTex;
@@ -130,6 +132,12 @@ export class FlagAtlasArray {
   }
 
   get texture(): WebGLTexture {
+    if (this.mipmapsDirty) {
+      this.mipmapsDirty = false;
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
     return this.tex;
   }
 
@@ -188,7 +196,7 @@ export class FlagAtlasArray {
         gl.UNSIGNED_BYTE,
         this.canvas,
       );
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      this.mipmapsDirty = true;
 
       entry.ready = true;
       this.onLayerReady(url, layer);
