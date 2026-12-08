@@ -14,6 +14,8 @@ import {
 import { createPartialGameRecord, findClosestBy, replacer } from "../core/Util";
 import {
   BuildableUnit,
+  Cell,
+  GameType,
   PlayerType,
   Structures,
   UnitType,
@@ -78,6 +80,8 @@ import {
   setupDualLayerEngine,
 } from "./graphics/engine";
 import { createRenderer, GameRenderer } from "./hud/GameRenderer";
+import { NationsHud } from "./hud/NationsHud";
+import { SoloTutorial } from "./hud/SoloTutorial";
 import {
   applyGraphicsOverrides,
   createRenderSettings,
@@ -602,7 +606,9 @@ async function createClientGame(
   // Kick off the font-atlas fetch so it overlaps with worker init; the
   // render passes need it parsed before createWebGLView runs.
   const atlasDataLoad = preloadAtlasData();
-  const nationsScenario = lobbyConfig.gameStartInfo.config.nationsScenario;
+  const nationsScenario = config.isNationsScenario()
+    ? lobbyConfig.gameStartInfo.config.nationsScenario
+    : undefined;
   const nationsDatasetLoad = nationsScenario
     ? defaultNationsDataLoader.loadDataset()
     : null;
@@ -861,6 +867,10 @@ async function createClientGame(
 export class ClientGameRunner {
   private myPlayer: PlayerView | null = null;
   private isActive = false;
+  private soloHud: HTMLElement | null = null;
+  private tutorial: SoloTutorial | null = null;
+  private nationsHud: NationsHud | null = null;
+  private tacticsUsed = 0;
 
   private turnsSeen = 0;
   private lastMousePosition: { x: number; y: number } | null = null;
@@ -988,6 +998,30 @@ export class ClientGameRunner {
 
     this.renderer.initialize();
     this.input.initialize();
+    if (
+      !this.lobby.gameRecord &&
+      this.lobby.gameStartInfo?.config.gameType === GameType.Singleplayer
+    ) {
+      const nations = this.gameView.config().isNationsScenario();
+      this.soloHud = document.createElement("aside");
+      this.soloHud.className =
+        "pointer-events-none fixed inset-x-0 top-[calc(3.25rem+env(safe-area-inset-top))] z-[250] mx-auto flex w-[min(22rem,calc(100vw-1rem))] flex-col items-center gap-2 lg:top-4";
+      document.body.append(this.soloHud);
+      if (nations) {
+        this.nationsHud = new NationsHud(
+          this.soloHud,
+          this.renderer.uiState,
+          (intent) => this.transport.sendNationsAction(intent),
+          (tile, dx = 0) => {
+            const cell = this.gameView.cell(tile);
+            return this.renderer.transformHandler.worldToScreenCoordinates(
+              new Cell(cell.x + dx + 0.5, cell.y + 0.5),
+            );
+          },
+        );
+      }
+      this.tutorial = new SoloTutorial(this.soloHud, nations);
+    }
     this.worker.start((gu: GameUpdateViewData | ErrorUpdate) => {
       if (this.lobby.gameStartInfo === undefined) {
         throw new Error("missing gameStartInfo");
@@ -1008,6 +1042,19 @@ export class ClientGameRunner {
         this.eventBus.emit(new SendHashEvent(hu.tick, hu.hash));
       });
       this.gameView.update(gu);
+      if (gu.nations && this.nationsHud) {
+        this.nationsHud.update(gu.nations);
+        this.tacticsUsed = gu.nations.tacticsUsed;
+      }
+      if (this.tutorial && !this.gameView.inSpawnPhase()) {
+        const player = this.gameView.myPlayer();
+        if (player)
+          this.tutorial.update(
+            player,
+            this.renderer.uiState.attackRatio,
+            this.tacticsUsed,
+          );
+      }
       this.webglBuilder?.update(this.gameView);
       this.renderer.tick();
       this.dualLayerHandle?.syncWithSimulation();
@@ -1122,7 +1169,10 @@ export class ClientGameRunner {
           this.userSettings.goToPlayer()
         ) {
           hasGoneToPlayer = true;
-          this.eventBus.emit(new GoToPlayerEvent(this.gameView.myPlayer()!, 8));
+          const zoom = this.gameView.config().isNationsScenario() ? 3 : 8;
+          this.eventBus.emit(
+            new GoToPlayerEvent(this.gameView.myPlayer()!, zoom),
+          );
         }
 
         // Track when we receive the turn to calculate delay
@@ -1160,6 +1210,12 @@ export class ClientGameRunner {
   }
 
   public stop() {
+    this.nationsHud?.dispose();
+    this.nationsHud = null;
+    this.tutorial?.dispose();
+    this.tutorial = null;
+    this.soloHud?.remove();
+    this.soloHud = null;
     if (this.connectionCheckTimeout !== null) {
       clearTimeout(this.connectionCheckTimeout);
       this.connectionCheckTimeout = null;
@@ -1210,6 +1266,7 @@ export class ClientGameRunner {
     if (this.gameView.inSpawnPhase()) {
       return;
     }
+    if (this.nationsHud?.target(tile)) return;
     if (this.myPlayer === null) {
       if (!this.clientID) return;
       const myPlayer = this.gameView.playerByClientID(this.clientID);

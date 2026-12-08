@@ -235,7 +235,6 @@ export class NationsRankingsPanel extends LitElement {
                     playable: this.nationsData.totals.playable,
                     total: this.nationsData.totals.countries,
                   })}
-                  · ${translateText("nations.abilities_inactive_note")}
                 </p>
               </div>
 

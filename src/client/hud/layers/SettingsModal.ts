@@ -15,6 +15,7 @@ import {
   SetBackgroundMusicVolumeEvent,
   SetSoundEffectsVolumeEvent,
 } from "../../sound/Sounds";
+import { tutorialControls } from "../SoloTutorial";
 import { ShowGraphicsSettingsModalEvent } from "./GraphicsSettingsModal";
 import {
   activateModal,
@@ -48,6 +49,7 @@ export class ShowSettingsModalEvent {
 export class SettingsModal extends LitElement implements Controller {
   public eventBus: EventBus;
   public userSettings: UserSettings;
+  public soloTutorialAvailable = false;
 
   @state()
   private isVisible: boolean = false;
@@ -330,6 +332,7 @@ export class SettingsModal extends LitElement implements Controller {
           </div>
 
           <div class="p-4 flex flex-col gap-3">
+            ${this.soloTutorialAvailable ? tutorialControls(true) : null}
             <button
               class="flex gap-3 items-center w-full text-left p-3 hover:bg-slate-700 rounded-sm text-white transition-colors"
               @click="${this.onGraphicsSettingsButtonClick}"

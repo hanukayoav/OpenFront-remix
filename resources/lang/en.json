@@ -1236,7 +1236,6 @@
     "warning": "Vigilant Mode Warning"
   },
   "nations": {
-    "abilities_inactive_note": "Air Force & Intelligence profiles are display-only; proposed abilities are inactive in this release.",
     "all_entries_count": "{playable} playable · {total} ranked",
     "category_air_force": "Air Force",
     "category_economy": "Economy",
@@ -1258,7 +1257,6 @@
     "difficulty_label": "AI Difficulty",
     "edition_label": "FrontierX Nations · December 2026",
     "focus_country": "Focus territory",
-    "inactive_badge": "Display only",
     "intel_tier": "Tier {tier}",
     "load_error": "Failed to load Nations scenario data.",
     "loading": "Loading Nations map and rankings…",

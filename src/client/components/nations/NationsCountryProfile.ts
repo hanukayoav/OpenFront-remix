@@ -1,6 +1,14 @@
 import { html, LitElement } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { assetUrl } from "../../../core/AssetUrls";
+import {
+  countryObjective,
+  objectiveGoalLabels,
+} from "../../../core/nations/NationsObjectives";
+import {
+  airStrikeStats,
+  reconPulseStats,
+} from "../../../core/nations/NationsScenario";
 import { NationRosterEntry } from "../../../core/nations/NationsTypes";
 import { translateText } from "../../Utils";
 
@@ -67,6 +75,9 @@ export class NationsCountryProfile extends LitElement {
     }
 
     const fmt = (n: number) => n.toLocaleString("en-US");
+    const recon = reconPulseStats(c);
+    const strike = airStrikeStats(c.ratings.airForce);
+    const objective = countryObjective(c);
 
     return html`
       <div
@@ -210,10 +221,6 @@ export class NationsCountryProfile extends LitElement {
               "nations.category_air_force",
               c.ratings.airForce,
               "bg-indigo-400",
-              html`<span
-                class="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-white/60 border border-white/10 shrink-0"
-                >${translateText("nations.inactive_badge")}</span
-              >`,
             )}
             ${this.renderRatingBar(
               "nations.category_industry",
@@ -225,23 +232,60 @@ export class NationsCountryProfile extends LitElement {
               c.ratings.intelligence,
               "bg-fuchsia-400",
               html`<span
-                  class="text-[10px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${tierBadgeClass(
-                    c.intelligenceTier,
-                  )}"
-                  >${translateText("nations.intel_tier", {
-                    tier: c.intelligenceTier,
-                  })}</span
-                ><span
-                  class="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-white/60 border border-white/10 shrink-0"
-                  >${translateText("nations.inactive_badge")}</span
-                >`,
+                class="text-[10px] font-bold px-1.5 py-0.2 rounded border shrink-0 ${tierBadgeClass(
+                  c.intelligenceTier,
+                )}"
+                >${translateText("nations.intel_tier", {
+                  tier: c.intelligenceTier,
+                })}</span
+              >`,
             )}
           </div>
-          <p class="mt-2.5 text-[11px] text-white/50 leading-relaxed">
-            ${translateText("nations.abilities_inactive_note")}
-          </p>
         </div>
 
+        ${c.playable
+          ? html`
+              <div
+                class="space-y-2 border-t border-white/10 pt-3 text-xs text-white/75"
+              >
+                <p>
+                  <strong class="text-fuchsia-200">Recon Pulse</strong> ·
+                  ${recon.radius} tile radius · ${recon.duration / 10}s active ·
+                  ${recon.cooldown / 10}s cooldown
+                </p>
+                ${c.proposedIntelligenceTrait
+                  ? html`<p>
+                      <strong class="text-white"
+                        >${c.proposedIntelligenceTrait.label}.</strong
+                      >
+                      ${c.proposedIntelligenceTrait.description}
+                    </p>`
+                  : null}
+                <p>
+                  <strong class="text-sky-200">Air Strike</strong> ·
+                  ${c.ratings.airForce > 0
+                    ? `${strike.range} tile range · ${fmt(strike.cost)} gold · ${strike.cooldown / 10}s cooldown`
+                    : "Requires an Air Force rating above 0"}
+                </p>
+              </div>
+              <div
+                class="space-y-1 border-t border-white/10 pt-3 text-xs text-white/75"
+              >
+                <h4 class="font-bold text-white">${objective.name}</h4>
+                <ul class="list-disc pl-4">
+                  ${objective.goals.map(
+                    ({ goal, target }) =>
+                      html`<li>
+                        ${objectiveGoalLabels[goal]} · ${fmt(target)}
+                      </li>`,
+                  )}
+                </ul>
+                <p class="text-amber-200">
+                  Milestone reward · ${fmt(objective.reward)} gold
+                </p>
+              </div>
+            `
+          : null}
         ${c.representationNote
           ? html`
               <div

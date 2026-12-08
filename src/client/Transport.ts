@@ -879,6 +879,12 @@ export class Transport {
     this.sendIntent({ type: "toggle_game_start_timer" });
   }
 
+  sendNationsAction(
+    intent: Extract<Intent, { type: "nations_tactic" | "nations_objective" }>,
+  ): void {
+    if (this.isLocal) this.sendIntent(intent);
+  }
+
   private sendIntent(intent: Intent) {
     const canSendImmediately =
       this.isLocal ||

@@ -118,6 +118,44 @@ export class PlayPage extends LitElement {
             class="lg:hidden h-[calc(env(safe-area-inset-top)+56px)] -mb-4"
           ></div>
 
+          <section
+            aria-labelledby="nations-spotlight-title"
+            class="relative isolate overflow-hidden border-y border-sky-300/20 bg-[#101d2c] px-4 py-4 sm:px-6 lg:col-span-full lg:rounded-xl lg:border lg:py-5"
+          >
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-y-0 right-0 -z-10 w-2/3 bg-cover bg-center opacity-60 [mask-image:linear-gradient(to_right,transparent,black)]"
+              style=${`background-image:url('${assetUrl("maps/world/thumbnail.webp")}')`}
+            ></div>
+            <div class="max-w-[34rem]">
+              <p class="text-xs font-semibold tracking-wide text-sky-200">
+                World · December 2026
+              </p>
+              <h1
+                id="nations-spotlight-title"
+                class="mt-1 text-2xl font-bold text-white sm:text-3xl"
+              >
+                FrontierX Nations
+              </h1>
+              <p class="mt-1 text-sm text-white/90">
+                Lead one of 174 countries with its own starting borders,
+                tactical abilities, and victory objective.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <a
+                  href="#modal=single-player&tab=nations"
+                  class="inline-flex min-h-11 items-center rounded-md bg-sky-200 px-3 text-sm font-bold text-slate-950 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200"
+                  >Choose a Country</a
+                >
+                <a
+                  href="#modal=single-player&tab=rankings"
+                  class="inline-flex min-h-11 items-center rounded-md border border-sky-200/30 bg-slate-950/70 px-3 text-sm font-semibold text-sky-100 transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-200"
+                  >Country Rankings</a
+                >
+              </div>
+            </div>
+          </section>
+
           <!-- Left column: news banner + identity row, stacked tight. -->
           <div class="flex flex-col gap-2 min-w-0">
             <news-box></news-box>
