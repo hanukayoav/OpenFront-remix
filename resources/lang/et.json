@@ -26,7 +26,7 @@
     "enabled": "Sees"
   },
   "main": {
-    "title": "OpenFront (ALPHA)",
+    "title": "FrontierX (ALPHA)",
     "login_discord": "Logi sisse Discordiga",
     "sign_in": "Logi sisse",
     "discord_avatar_alt": "Discordi profiili avatar",
@@ -64,7 +64,7 @@
     "copied_to_clipboard": "Info kopeeritud lõikelauale! Võid jagada seda julgesti meie Discordis, kui sul on abi vaja.",
     "os": "OS",
     "device_pixel_ratio": "Seadme pikslite suhe",
-    "chromium_tip": "OpenFront töötab kõige paremini Cromiumil põhinevatel brauseritel.",
+    "chromium_tip": "FrontierX töötab kõige paremini Cromiumil põhinevatel brauseritel.",
     "hardware_acceleration_tip": "Veendu, et sinu brauseri seadetes oleks lubatud riistvarakiirendus(hardware acceleration), et saavutada parim jõudlus.",
     "renderer": "Renderdaja",
     "max_texture_size": "Maksimaalne tekstuuri suurus",
@@ -84,7 +84,7 @@
   },
   "help_modal": {
     "video_tutorial": "Videoõpetus",
-    "video_tutorial_title": "OpenFront.io õpetus",
+    "video_tutorial_title": "FrontierX õpetus",
     "hotkeys": "Kiirklahvid",
     "table_key": "Klahv",
     "table_action": "Tegevus",
@@ -165,7 +165,7 @@
     "build_mirv": "MIRV",
     "build_mirv_desc": "Mängu kõige võimsam pomm. Jaguneb väiksemateks pommideks, mis katavad väga suure ala. Kahjustab ainult seda mängijat, kellele peale esimesena klõpsasid. Tekib lähimast raketisilost ja langeb piirkonda, kuhu algselt klõpsasid.",
     "player_icons": "Mängija ikoonid",
-    "troubleshooting_desc": "Kui sul tekib OpenFronti mängimise ajal jõudlusprobleeme, krahhe või muid tõrkeid, külasta palun meie tõrkeotsingu lehte, et saada abi levinud probleemide tuvastamisel ja lahendamisel:",
+    "troubleshooting_desc": "Kui sul tekib FrontierXi mängimise ajal jõudlusprobleeme, krahhe või muid tõrkeid, külasta palun meie tõrkeotsingu lehte, et saada abi levinud probleemide tuvastamisel ja lahendamisel:",
     "icon_desc": "Näited mõningatest mängusisestest ikoonidest, millega võid kokku puutuda, ja nende tähendused:",
     "icon_crown": "Kroon - Esimene koht edetabelil.",
     "icon_traitor": "Katkine kilp - Reetur. See mängija on rünnanud oma liitlast.",

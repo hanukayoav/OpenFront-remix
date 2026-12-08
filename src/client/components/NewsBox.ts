@@ -115,11 +115,11 @@ export class NewsBox extends LitElement {
 
     return html`
       <div
-        class="px-2 py-2 bg-surface border-y border-white/10 lg:border-y-0 lg:rounded-xl lg:p-3"
+        class="fx-panel px-3 py-2.5 border-y border-[var(--fx-border-subtle)] lg:border lg:rounded-xl lg:px-3.5 lg:py-3"
       >
         <div class="flex items-center gap-3">
           <span
-            class="shrink-0 text-[10px] font-bold tracking-wider px-2 py-0.5 rounded ${typeLabelColors[
+            class="shrink-0 font-display text-[10px] font-bold uppercase tracking-[0.12em] px-2 py-0.5 rounded-md ${typeLabelColors[
               item.type
             ] ?? typeLabelColors["announcement"]}"
             >${translateText(
@@ -132,14 +132,15 @@ export class NewsBox extends LitElement {
                   href="${item.url}"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="text-sm font-medium text-white hover:text-blue-300 transition-colors truncate block"
+                  class="text-sm font-semibold text-[var(--fx-text-primary)] hover:text-[var(--fx-accent-sky)] transition-colors truncate block"
                   >${item.title}</a
                 >`
-              : html`<span class="text-sm font-medium text-white truncate block"
+              : html`<span
+                  class="text-sm font-semibold text-[var(--fx-text-primary)] truncate block"
                   >${item.title}</span
                 >`}
             <span
-              class="text-xs text-white/50 block [&_a]:text-blue-300 [&_a:hover]:text-blue-200"
+              class="text-xs text-[var(--fx-text-secondary)] block [&_a]:text-[var(--fx-accent-sky)] [&_a:hover]:text-[var(--fx-text-primary)]"
               >${renderMarkdown(
                 item.descriptionTranslationKey
                   ? translateText(item.descriptionTranslationKey)
@@ -149,15 +150,15 @@ export class NewsBox extends LitElement {
           </div>
           ${this.items.length > 1
             ? html`
-                <div class="flex gap-1 shrink-0">
+                <div class="flex gap-1.5 shrink-0">
                   ${this.items.map(
                     (_, i) => html`
                       <button
                         @click=${() => this.goTo(i)}
                         class="w-1.5 h-1.5 rounded-full transition-colors ${i ===
                         this.activeIndex
-                          ? "bg-white/60"
-                          : "bg-white/20 hover:bg-white/40"}"
+                          ? "bg-[var(--fx-accent-cyan)]"
+                          : "bg-white/25 hover:bg-white/50"}"
                         aria-label="${translateText("news_box.go_to_item", {
                           num: i + 1,
                         })}"
@@ -169,7 +170,7 @@ export class NewsBox extends LitElement {
             : nothing}
           <button
             @click=${() => this.dismiss(item.id)}
-            class="shrink-0 p-0.5 text-white/30 hover:text-white/70 transition-colors"
+            class="shrink-0 p-1 rounded text-[var(--fx-text-muted)] hover:text-[var(--fx-text-primary)] transition-colors"
             aria-label="${translateText("news_box.dismiss")}"
           >
             <svg

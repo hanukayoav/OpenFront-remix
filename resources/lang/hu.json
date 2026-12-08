@@ -675,7 +675,7 @@
     "preset_colorblind_desc": "Színtévesztő-barát terület- és határszínek",
     "preset_custom": "Egyedi",
     "preset_default": "Alapértelmezett",
-    "preset_default_desc": "A szokásos OpenFront-megjelenés",
+    "preset_default_desc": "A szokásos FrontierX-megjelenés",
     "preset_delete_confirm": "Törli a(z) \"{name}\" előbeállítást?",
     "preset_migrated_name": "Beállításaim",
     "preset_name_placeholder": "Előbeállítás neve",
@@ -821,7 +821,7 @@
     "ui_wilderness": "Vadvidék",
     "ui_your_team": "Saját csapat:",
     "video_tutorial": "Videó bemutató",
-    "video_tutorial_title": "OpenFront.io bemutató"
+    "video_tutorial_title": "FrontierX bemutató"
   },
   "host_modal": {
     "anonymous_players": "Névtelen játékosok",
@@ -887,14 +887,14 @@
     "got_it": "Értem",
     "how": "Hogy",
     "later": "Később",
-    "modal_desc": "A böngésződ nem támogatja a teljes képernyős nézetet, de hozzáadhatod az OpenFrontot a kezdőképernyődhöz egy magával ragadóbb élményért:",
+    "modal_desc": "A böngésződ nem támogatja a teljes képernyős nézetet, de hozzáadhatod az FrontierX a kezdőképernyődhöz egy magával ragadóbb élményért:",
     "modal_title": "Teljes képernyő iOS-en",
     "never": "Soha",
     "step_add_to_home_label": "Hozzáadás a kezdőképernyőhöz",
     "step_open": "Megnyitás a kezdőképernyőről - teljes képernyős nézetet indít címsor nélkül",
     "step_scroll_and_tap": "Görgessen le, és kattintson",
     "step_share": "Koppintson a Megosztás gombra a böngészőjében",
-    "text": "Teljes képernyős nézethez add hozzá az OpenFront-ot a kezdőképernyődhöz"
+    "text": "Teljes képernyős nézethez add hozzá az FrontierX-ot a kezdőképernyődhöz"
   },
   "kick_reason": {
     "admin": "A lobbi adminisztrátora kirúgta",
@@ -980,7 +980,7 @@
     "solo": "Egyéni",
     "store": "Bolt",
     "terms_of_service": "Felhasználási feltételek",
-    "title": "OpenFront (ALPHA)",
+    "title": "FrontierX (ALPHA)",
     "troubleshooting": "Hibaelhárítás",
     "user_avatar_alt": "{username} profilképe"
   },
@@ -1146,7 +1146,7 @@
     "dismiss": "Elvetés",
     "error": "Nem sikerült menteni. Kérjük, próbáld újra.",
     "no": "Nem, köszönöm",
-    "title": "Követed az OpenFrontot?",
+    "title": "Követed az FrontierX?",
     "yes": "Igen, kérlek"
   },
   "matchmaking_modal": {
@@ -1553,7 +1553,7 @@
     "browser": "Böngésző",
     "canvas_2d_no_gpu": "Canvas 2D (GPU nélkül)",
     "charging": "Töltés",
-    "chromium_tip": "Az OpenFront Chromium alapú böngészőkön fut a legjobban.",
+    "chromium_tip": "Az FrontierX Chromium alapú böngészőkön fut a legjobban.",
     "copied_to_clipboard": "Információ másolva a vágólapra! Nyugodtan oszd meg Discordon, ha segítségre van szükséged.",
     "device_pixel_ratio": "Eszköz pixelaránya",
     "environment": "Környezet",
@@ -1756,6 +1756,6 @@
     "youtube_tutorial": "Segítségre van szükséged?"
   },
   "steam": {
-    "link_signpost": "Rendelkezel már OpenFront-fiókkal? A fiókok összekapcsolása egy későbbi frissítéssel érkezik."
+    "link_signpost": "Rendelkezel már FrontierX-fiókkal? A fiókok összekapcsolása egy későbbi frissítéssel érkezik."
   }
 }

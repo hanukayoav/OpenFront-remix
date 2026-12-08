@@ -3,39 +3,93 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant hover (&:hover);
 
+:root {
+  /* FrontierX Aegis Command surface tokens */
+  --fx-bg-canvas: #060d18;
+  --fx-bg-surface: #0b1626;
+  --fx-bg-surface-elevated: #12233b;
+  --fx-bg-glass: rgba(8, 17, 31, 0.88);
+  --fx-bg-input: rgba(6, 13, 24, 0.72);
+
+  /* FrontierX border and hairline tokens */
+  --fx-border-subtle: rgba(148, 197, 255, 0.14);
+  --fx-border-strong: rgba(0, 200, 255, 0.42);
+  --fx-border-gold: rgba(245, 185, 66, 0.36);
+
+  /* FrontierX signature brand accents */
+  --fx-accent-primary: #0084d1;
+  --fx-accent-hover: #1ca0ec;
+  --fx-accent-cyan: #00c8ff;
+  --fx-accent-sky: #7cd6ff;
+
+  /* FrontierX command signal states */
+  --fx-signal-gold: #f5b942;
+  --fx-signal-emerald: #22c55e;
+  --fx-signal-crimson: #ef4444;
+
+  /* FrontierX ink hierarchy */
+  --fx-text-primary: #f1f6fc;
+  --fx-text-secondary: #b8c9de;
+  --fx-text-muted: #7d95b3;
+  --fx-text-on-accent: #04101f;
+
+  /* FrontierX typography stacks */
+  --fx-font-display: "Chakra Petch", "Plus Jakarta Sans", system-ui, sans-serif;
+  --fx-font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --fx-font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* FrontierX elevation and tactical glow shadows */
+  --fx-shadow-panel:
+    0 14px 36px rgba(2, 6, 14, 0.52), inset 0 1px 0 rgba(148, 197, 255, 0.08);
+  --fx-shadow-card-hover:
+    0 0 0 1.5px rgba(0, 200, 255, 0.65), 0 12px 30px rgba(0, 132, 209, 0.32);
+  --fx-shadow-glow-sm: 0 0 14px rgba(0, 200, 255, 0.28);
+}
+
 @theme {
   --default-ring-width: 3px;
-  --default-ring-color: var(--color-malibu-blue);
-  --font-display: "OpenFront", Inter, Arial, sans-serif;
+  --default-ring-color: var(--fx-accent-cyan);
+  --font-display: var(--fx-font-display);
+  --font-sans: var(--fx-font-sans);
+  --font-mono: var(--fx-font-mono);
 
-  /* Openfront.io brand palette — see Openfront_Brand_Guidelines.pdf §4 */
+  /* FrontierX signature palette utilities */
+  --color-fx-canvas: #060d18;
+  --color-fx-surface: #0b1626;
+  --color-fx-elevated: #12233b;
+  --color-fx-cobalt: #0084d1;
+  --color-fx-cobalt-hover: #1ca0ec;
+  --color-fx-cyan: #00c8ff;
+  --color-fx-sky: #7cd6ff;
+  --color-fx-gold: #f5b942;
+  --color-fx-ink: #f1f6fc;
+  --color-fx-ink-secondary: #b8c9de;
+  --color-fx-ink-muted: #7d95b3;
+
+  /* Legacy token aliases mapped to the FrontierX palette for seamless compatibility */
   --color-malibu-blue: #0084d1;
-  --color-aquarius: #3fa9f5;
-  --color-dawn-blue: #cccccc;
-  --color-bright-white: #ffffff;
-  --color-bright-blue: #1e90ff;
-
-  /* Openfront Masters sub-brand */
-  --color-cyber-yellow: #ffd700;
-  --color-limestone: #999999;
-
-  /* Background & decorative — not for standalone UI use */
-  --color-deep-navy: #0a1628;
+  --color-aquarius: #1ca0ec;
+  --color-dawn-blue: #b8c9de;
+  --color-bright-white: #f1f6fc;
+  --color-bright-blue: #3fa9f5;
+  --color-cyber-yellow: #f5b942;
+  --color-limestone: #7d95b3;
+  --color-deep-navy: #060d18;
   --color-hex-cyan: #00c8ff;
-  --color-frame-orange: #f97316;
+  --color-frame-orange: #f5b942;
+  --color-surface: #0b1626;
 
-  /* App-specific surface colors */
-  --color-surface: #0a1628;
-
-  --shadow-malibu-blue: 0 0 15px rgba(0, 132, 209, 0.2);
+  --shadow-malibu-blue: 0 0 16px rgba(0, 132, 209, 0.24);
   --shadow-malibu-blue-soft: 0 0 12px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-strong: 0 0 15px rgba(0, 132, 209, 0.3);
-  --shadow-malibu-blue-pill: 0 0 6px rgba(0, 132, 209, 0.35);
-  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(0, 132, 209, 0.2);
-  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(0, 132, 209, 0.3);
-  --shadow-lobby-card-hover: 0 0 0 2px #0084d1, 0 0 20px rgba(0, 132, 209, 0.5);
+  --shadow-malibu-blue-strong: 0 0 18px rgba(0, 200, 255, 0.34);
+  --shadow-malibu-blue-pill: 0 0 8px rgba(0, 200, 255, 0.32);
+  --shadow-malibu-blue-ring-sm: 0 0 0 4px rgba(0, 200, 255, 0.2);
+  --shadow-malibu-blue-ring-lg: 0 0 0 6px rgba(0, 200, 255, 0.28);
+  --shadow-lobby-card-hover:
+    0 0 0 1.5px rgba(0, 200, 255, 0.65), 0 12px 30px rgba(0, 132, 209, 0.34);
   --shadow-action-card-hover:
-    0 0 0 1px #0084d1, 0 0 12px rgba(0, 132, 209, 0.35);
+    0 0 0 1px rgba(0, 200, 255, 0.55), 0 8px 20px rgba(0, 132, 209, 0.28);
 }
 
 @layer base {
@@ -146,6 +200,60 @@ body {
 }
 .hide-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome, Safari */
+}
+
+/* FrontierX atmospheric backdrop and reusable surface primitives */
+.fx-atmosphere {
+  background:
+    radial-gradient(
+      90% 55% at 50% 0%,
+      rgba(0, 132, 209, 0.22) 0%,
+      rgba(6, 13, 24, 0.45) 52%,
+      rgba(6, 13, 24, 0.92) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(6, 13, 24, 0.52) 0%,
+      rgba(6, 13, 24, 0.72) 55%,
+      rgba(6, 13, 24, 0.94) 100%
+    );
+}
+
+.fx-panel {
+  background-color: var(--fx-bg-surface);
+  border: 1px solid var(--fx-border-subtle);
+  box-shadow: var(--fx-shadow-panel);
+}
+
+.fx-panel-elevated {
+  background: linear-gradient(
+    145deg,
+    rgba(18, 35, 59, 0.96) 0%,
+    rgba(11, 22, 38, 0.96) 100%
+  );
+  border: 1px solid var(--fx-border-strong);
+  box-shadow: var(--fx-shadow-panel);
+}
+
+.fx-version-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fx-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--fx-accent-sky);
+  background: rgba(0, 132, 209, 0.16);
+  border: 1px solid rgba(0, 200, 255, 0.32);
+  border-radius: 9999px;
+  padding: 0.2rem 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-version-pill:empty {
+  display: none;
 }
 
 .start-game-button {

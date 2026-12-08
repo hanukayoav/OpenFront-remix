@@ -28,7 +28,13 @@ import {
   translateText,
 } from "./Utils";
 
-const CARD_BG = "bg-surface";
+const CARD_BG = "fx-panel bg-[var(--fx-bg-surface)]";
+const SOLO_CTA_CLASS =
+  "bg-gradient-to-r from-[#0077bd] via-[#0084d1] to-[#1199e6] border border-[var(--fx-accent-cyan)]/50 shadow-[0_8px_24px_rgba(0,132,209,0.34)] hover:brightness-110 active:brightness-95 hover:shadow-[var(--fx-shadow-card-hover)] hover:-translate-y-0.5";
+const SECONDARY_ACTION_CLASS =
+  "fx-panel bg-[var(--fx-bg-surface)] border border-[var(--fx-border-subtle)] hover:bg-[var(--fx-bg-surface-elevated)] hover:border-[var(--fx-border-strong)] active:brightness-95 hover:-translate-y-0.5 hover:shadow-[var(--fx-shadow-card-hover)]";
+const RANKED_ACTION_CLASS =
+  "fx-panel bg-[var(--fx-bg-surface)] border border-[var(--fx-border-gold)] hover:bg-[var(--fx-bg-surface-elevated)] hover:border-[var(--fx-signal-gold)] active:brightness-95 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(245,185,66,0.55),0_10px_24px_rgba(245,185,66,0.18)]";
 
 @customElement("game-mode-selector")
 export class GameModeSelector extends LitElement {
@@ -139,25 +145,25 @@ export class GameModeSelector extends LitElement {
           ${this.renderSmallActionCard(
             translateText("main.solo"),
             this.openSinglePlayerModal,
-            "bg-malibu-blue hover:bg-aquarius active:bg-malibu-blue/80 hover:scale-y-105 hover:scale-x-[1.01]",
+            SOLO_CTA_CLASS,
           )}
         </div>
-        <!-- Create/ranked/join: mobile only, below solo -->
-        <div class="sm:hidden grid grid-cols-3 gap-4 h-14">
+        <!-- Create, ranked, and join: mobile only, below solo -->
+        <div class="sm:hidden grid grid-cols-3 gap-3 h-14">
           ${this.renderSmallActionCard(
             translateText("main.create"),
             this.openHostLobby,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            SECONDARY_ACTION_CLASS,
           )}
           ${this.renderSmallActionCard(
             translateText("mode_selector.ranked_title"),
             this.openRankedMenu,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            RANKED_ACTION_CLASS,
           )}
           ${this.renderSmallActionCard(
             translateText("main.join"),
             this.openJoinLobby,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            SECONDARY_ACTION_CLASS,
             this.hostedLobbyCount(),
           )}
         </div>
@@ -172,7 +178,7 @@ export class GameModeSelector extends LitElement {
               class="flex items-center justify-center h-44 sm:h-[min(24rem,40vh)]"
             >
               <span
-                class="w-24 h-24 border-[6px] border-blue-500/30 border-t-blue-500 rounded-full animate-spin"
+                class="w-20 h-20 border-[5px] border-[var(--fx-accent-cyan)]/20 border-t-[var(--fx-accent-cyan)] rounded-full animate-spin shadow-[var(--fx-shadow-glow-sm)]"
               ></span>
             </div>`
           : html`<div
@@ -220,25 +226,25 @@ export class GameModeSelector extends LitElement {
           ${this.renderSmallActionCard(
             translateText("main.solo"),
             this.openSinglePlayerModal,
-            "bg-malibu-blue hover:bg-aquarius active:bg-malibu-blue/80 hover:scale-y-105 hover:scale-x-[1.01]",
+            SOLO_CTA_CLASS,
           )}
         </div>
-        <!-- Bottom row: create + ranked + join (desktop only) -->
+        <!-- Bottom row: create, ranked, and join (desktop only) -->
         <div class="hidden sm:grid grid-cols-3 gap-4 h-14">
           ${this.renderSmallActionCard(
             translateText("main.create"),
             this.openHostLobby,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            SECONDARY_ACTION_CLASS,
           )}
           ${this.renderSmallActionCard(
             translateText("mode_selector.ranked_title"),
             this.openRankedMenu,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            RANKED_ACTION_CLASS,
           )}
           ${this.renderSmallActionCard(
             translateText("main.join"),
             this.openJoinLobby,
-            "bg-surface hover:brightness-[1.08] active:brightness-[0.95] hover:scale-105 hover:shadow-[var(--shadow-action-card-hover)]",
+            SECONDARY_ACTION_CLASS,
             this.hostedLobbyCount(),
           )}
         </div>
@@ -292,7 +298,7 @@ export class GameModeSelector extends LitElement {
       <button
         @click=${onClick}
         ?disabled=${!this.inputValid}
-        class="relative flex items-center justify-center w-full h-full rounded-lg ${bgClass} transition-all duration-200 text-sm lg:text-base font-medium text-white uppercase tracking-wider text-center ${!this
+        class="relative flex items-center justify-center w-full h-full rounded-xl ${bgClass} transition-all duration-200 font-display text-sm lg:text-base font-bold text-[var(--fx-text-primary)] uppercase tracking-[0.1em] text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fx-accent-cyan)] ${!this
           .inputValid
           ? "opacity-50 cursor-not-allowed pointer-events-none"
           : ""}"
@@ -300,7 +306,7 @@ export class GameModeSelector extends LitElement {
         ${title}
         ${badge
           ? html`<span
-              class="absolute -top-2 -right-2 min-w-[1.375rem] h-[1.375rem] px-1.5 flex items-center justify-center rounded-full bg-red-500 text-white text-xs font-bold tracking-normal"
+              class="absolute -top-2 -right-2 min-w-[1.375rem] h-[1.375rem] px-1.5 flex items-center justify-center rounded-full bg-[var(--fx-signal-crimson)] font-mono text-white text-xs font-bold tracking-normal tabular-nums shadow-md"
               >${badge}</span
             >`
           : nothing}
@@ -349,12 +355,12 @@ export class GameModeSelector extends LitElement {
       <button
         @click=${() => this.validateAndJoin(lobby)}
         ?disabled=${!this.inputValid}
-        class="group relative w-full h-44 sm:h-full text-white uppercase rounded-2xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] bg-surface hover:shadow-[var(--shadow-lobby-card-hover)] ${!this
+        class="fx-panel group relative w-full h-44 sm:h-full text-[var(--fx-text-primary)] uppercase rounded-2xl border border-[var(--fx-border-subtle)] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] hover:border-[var(--fx-border-strong)] hover:shadow-[var(--fx-shadow-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fx-accent-cyan)] ${!this
           .inputValid
           ? "opacity-50 cursor-not-allowed pointer-events-none"
           : ""}"
       >
-        <!-- Image clipped separately so overflow-hidden doesn't block absolute children -->
+        <!-- Image clipped separately so overflow hidden does not block absolute children -->
         <div
           class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none"
         >
@@ -363,22 +369,26 @@ export class GameModeSelector extends LitElement {
                 src="${mapImageSrc}"
                 alt="${mapName ?? lobby.gameConfig?.gameMap ?? "map"}"
                 draggable="false"
-                class="absolute inset-0 w-full h-full ${useContain
+                class="absolute inset-0 w-full h-full transition-transform duration-300 ${useContain
                   ? "object-contain"
-                  : "object-cover object-center scale-[1.05]"} [image-rendering:auto]"
+                  : "object-cover object-center scale-[1.04] group-hover:scale-[1.08]"} [image-rendering:auto]"
               />`
             : null}
+          <div
+            aria-hidden="true"
+            class="absolute inset-0 bg-gradient-to-t from-[#060d18]/90 via-[#060d18]/20 to-[#060d18]/35"
+          ></div>
         </div>
-        <!-- Top row: modifiers + timer -->
+        <!-- Top row: modifiers and timer -->
         <div
-          class="absolute inset-x-2 top-2 flex items-start justify-between gap-2"
+          class="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2"
         >
           ${modifierLabels.length > 0
-            ? html`<div class="flex flex-col items-start gap-1 mt-[2px]">
+            ? html`<div class="flex flex-col items-start gap-1 mt-[1px]">
                 ${modifierLabels.map(
                   (label) =>
                     html`<span
-                      class="px-2 py-1 rounded text-xs font-bold uppercase tracking-widest bg-malibu-blue text-white shadow-[var(--shadow-malibu-blue-pill)]"
+                      class="px-2 py-0.5 rounded-md border border-[var(--fx-accent-cyan)]/45 font-display text-[11px] font-bold uppercase tracking-[0.12em] bg-[var(--fx-accent-primary)]/95 text-white shadow-[var(--fx-shadow-glow-sm)]"
                       >${label}</span
                     >`,
                 )}
@@ -386,25 +396,25 @@ export class GameModeSelector extends LitElement {
             : html`<div></div>`}
           <div class="shrink-0">
             <span
-              class="text-xs font-bold tracking-widest ${timeDisplayUppercase
+              class="font-mono text-xs font-bold tracking-[0.08em] tabular-nums ${timeDisplayUppercase
                 ? "uppercase"
-                : "normal-case"} bg-malibu-blue text-white px-2 py-1 rounded"
+                : "normal-case"} bg-[#060d18]/85 border border-[var(--fx-border-strong)] text-[var(--fx-accent-sky)] px-2.5 py-1 rounded-md backdrop-blur-xs"
               >${timeDisplay}</span
             >
           </div>
         </div>
-        <!-- Bottom bar: map name + mode, with player count floating above -->
+        <!-- Bottom bar: map name and mode, with player count floating above -->
         <div
-          class="absolute bottom-0 left-0 right-0 flex flex-col px-3 py-2 bg-black/55 backdrop-blur-sm rounded-b-2xl"
+          class="absolute bottom-0 left-0 right-0 flex flex-col px-3.5 py-2.5 bg-[#060d18]/78 border-t border-[var(--fx-border-subtle)] backdrop-blur-sm rounded-b-2xl"
           style="overflow: visible;"
         >
           <span
-            class="absolute bottom-full right-2 mb-1 flex items-center gap-1 text-xs font-bold tracking-widest bg-black/70 backdrop-blur-sm px-2 py-0.5 rounded"
+            class="absolute bottom-full right-2.5 mb-1.5 flex items-center gap-1 font-mono text-xs font-semibold tracking-[0.06em] tabular-nums bg-[#060d18]/85 border border-[var(--fx-border-subtle)] text-[var(--fx-text-primary)] backdrop-blur-sm px-2 py-0.5 rounded-md"
           >
             ${lobby.numClients}/${lobby.gameConfig?.maxPlayers}
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 inline-block"
+              class="h-3.5 w-3.5 inline-block text-[var(--fx-accent-sky)]"
               viewBox="0 0 20 20"
               fill="currentColor"
             >
@@ -415,12 +425,14 @@ export class GameModeSelector extends LitElement {
           </span>
           ${mapName
             ? html`<p
-                class="text-sm sm:text-base font-bold uppercase tracking-wider text-left leading-tight"
+                class="font-display text-sm sm:text-base font-bold uppercase tracking-[0.07em] text-left leading-tight text-[var(--fx-text-primary)]"
               >
                 ${mapName}
               </p>`
             : ""}
-          <h3 class="text-xs text-white/70 uppercase tracking-wider text-left">
+          <h3
+            class="text-xs font-medium text-[var(--fx-text-secondary)] uppercase tracking-[0.08em] text-left"
+          >
             ${titleContent}
           </h3>
         </div>

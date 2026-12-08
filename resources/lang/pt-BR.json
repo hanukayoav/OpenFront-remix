@@ -675,7 +675,7 @@
     "preset_colorblind_desc": "Usar cores de borda e territórios para pessoas daltônicas",
     "preset_custom": "Customizado",
     "preset_default": "Padrão",
-    "preset_default_desc": "A aparência padrão do OpenFront",
+    "preset_default_desc": "A aparência padrão do FrontierX",
     "preset_delete_confirm": "Excluir predefinição \"{name}\"?",
     "preset_migrated_name": "Minhas configurações",
     "preset_name_placeholder": "Nome da predefinição",
@@ -821,7 +821,7 @@
     "ui_wilderness": "Terra inóspita",
     "ui_your_team": "Seu Time:",
     "video_tutorial": "Vídeo tutorial",
-    "video_tutorial_title": "OpenFront.io Tutorial"
+    "video_tutorial_title": "FrontierX Tutorial"
   },
   "host_modal": {
     "anonymous_players": "Jogadores Anônimos",
@@ -887,14 +887,14 @@
     "got_it": "Consegui",
     "how": "Como",
     "later": "Depois",
-    "modal_desc": "Seu navegador não suporta tela cheia, mas você pode adicionar OpenFront à sua Tela Inicial para uma experiência imersiva:",
+    "modal_desc": "Seu navegador não suporta tela cheia, mas você pode adicionar FrontierX à sua Tela Inicial para uma experiência imersiva:",
     "modal_title": "Tela cheia no iOS",
     "never": "Nunca",
     "step_add_to_home_label": "Colocar na Tela de início",
     "step_open": "Abrir a partir da sua Tela Inicial — abre tela cheia sem barra de endereços",
     "step_scroll_and_tap": "Role para baixo e toque",
     "step_share": "Toque no botão Compartilhar no seu navegador",
-    "text": "Para tela cheia, adicione o OpenFront à sua tela inicial"
+    "text": "Para tela cheia, adicione o FrontierX à sua tela inicial"
   },
   "kick_reason": {
     "admin": "Expulso por um administrador",
@@ -980,7 +980,7 @@
     "solo": "Solo",
     "store": "Loja",
     "terms_of_service": "Termos de Serviço",
-    "title": "OpenFront (ALFA)",
+    "title": "FrontierX (ALFA)",
     "troubleshooting": "Solução de problemas",
     "user_avatar_alt": "Avatar de {username}"
   },
@@ -1146,7 +1146,7 @@
     "dismiss": "Ignorar",
     "error": "Não foi possível salvar isso. Por favor, tente novamente.",
     "no": "Não, obrigado",
-    "title": "Continuar com o OpenFront?",
+    "title": "Continuar com o FrontierX?",
     "yes": "Sim, por favor"
   },
   "matchmaking_modal": {
@@ -1553,7 +1553,7 @@
     "browser": "Navegador",
     "canvas_2d_no_gpu": "Canvas 2D (sem GPU)",
     "charging": "Carregando",
-    "chromium_tip": "O OpenFront funciona melhor nos navegadores baseados no Chromium.",
+    "chromium_tip": "O FrontierX funciona melhor nos navegadores baseados no Chromium.",
     "copied_to_clipboard": "Informação copiada para a área de transferência! Sinta-se à vontade para compartilhá-la em nosso Discord se precisar de ajuda.",
     "device_pixel_ratio": "Proporção de Pixel do Dispositivo",
     "environment": "Ambiente",
@@ -1756,6 +1756,6 @@
     "youtube_tutorial": "Precisa de ajuda?"
   },
   "steam": {
-    "link_signpost": "Já tem uma conta existente do OpenFront? O link de conta está vindo em um update futuro."
+    "link_signpost": "Já tem uma conta existente do FrontierX? O link de conta está vindo em um update futuro."
   }
 }

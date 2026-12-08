@@ -78,8 +78,12 @@ describe("FrontierX v1.0.5 Branding Implementation", () => {
       '<title data-i18n="main.title">FrontierX (ALPHA)</title>',
     );
     expect(html).toContain(
-      'content="FrontierX - Tactical Strategy Battle Royale"',
+      'content="FrontierX | Tactical Strategy Battle Royale"',
     );
+    expect(html).not.toContain("http://openfront.io");
+    expect(html).toContain("Chakra+Petch");
+    expect(html).toContain("Plus+Jakarta+Sans");
+    expect(html).toContain("JetBrains+Mono");
   });
 
   it("verifies navigation components reference FrontierXLogo.svg and alt text", () => {
@@ -146,5 +150,51 @@ describe("FrontierX v1.0.5 Branding Implementation", () => {
     expect(() =>
       assertValidSvgXml(brokenSvg, "FrontierXEmblem.svg"),
     ).toThrowError(/Invalid XML in SVG asset/);
+  });
+
+  it("verifies FrontierX signature palette tokens and typography variables in styles.css", () => {
+    const cssPath = path.join(rootDir, "src/client/styles.css");
+    const css = fs.readFileSync(cssPath, "utf-8");
+
+    expect(css).toContain("--fx-bg-canvas: #060d18;");
+    expect(css).toContain("--fx-bg-surface: #0b1626;");
+    expect(css).toContain("--fx-accent-primary: #0084d1;");
+    expect(css).toContain("--fx-accent-cyan: #00c8ff;");
+    expect(css).toContain("--fx-signal-gold: #f5b942;");
+    expect(css).toContain("Chakra Petch");
+    expect(css).toContain("Plus Jakarta Sans");
+    expect(css).toContain("JetBrains Mono");
+  });
+
+  it("verifies FrontierX PWA icons exist as valid PNG exports", () => {
+    for (const rel of [
+      "resources/icons/icon512_rounded.png",
+      "resources/icons/icon512_maskable.png",
+    ]) {
+      const iconPath = path.join(rootDir, rel);
+      expect(fs.existsSync(iconPath)).toBe(true);
+      const buf = fs.readFileSync(iconPath);
+      expect(buf.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    }
+  });
+
+  it("verifies user facing English and locale titles use FrontierX branding", () => {
+    const langDir = path.join(rootDir, "resources/lang");
+    const enRaw = fs.readFileSync(path.join(langDir, "en.json"), "utf-8");
+    expect(enRaw).not.toContain("support@openfront.io");
+    expect(enRaw).not.toContain("OpenFront.io");
+
+    for (const file of fs.readdirSync(langDir)) {
+      if (!file.endsWith(".json") || file === "metadata.json") continue;
+      const data = JSON.parse(
+        fs.readFileSync(path.join(langDir, file), "utf-8"),
+      ) as { main?: { title?: string } };
+      if (data.main?.title) {
+        expect(
+          data.main.title,
+          `Expected FrontierX title in ${file}`,
+        ).toContain("FrontierX");
+      }
+    }
   });
 });
