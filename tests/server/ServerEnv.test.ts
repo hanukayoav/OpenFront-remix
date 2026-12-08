@@ -80,6 +80,11 @@ describe("ServerEnv.jwtIssuer", () => {
     vi.stubEnv("DOMAIN", "openfront.io");
     expect(ServerEnv.jwtIssuer()).toBe("https://api.openfront.io");
   });
+
+  test("uses the same-origin API issuer for FrontierX production", () => {
+    vi.stubEnv("DOMAIN", "frontierx.dpdns.org");
+    expect(ServerEnv.jwtIssuer()).toBe("https://frontierx.dpdns.org/api");
+  });
 });
 
 describe("ServerEnv.allowedFlares", () => {

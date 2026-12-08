@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAuthApp, type AuthAppHandle } from "../../src/auth/AuthApp";
 import { AuthStore } from "../../src/auth/AuthStore";
 import { KeyManager } from "../../src/auth/KeyManager";
+import { resolveApiBase } from "../../src/core/ApiBase";
 import {
   PutUsernameResponseSchema,
   TokenPayloadSchema,
@@ -37,8 +38,8 @@ describe("FrontierX AuthService", () => {
   let server: http.Server;
   let baseUrl: string;
   let auth: AuthAppHandle;
-  const audience = "openfront-2.duckdns.org";
-  const issuer = `https://${audience}/api`;
+  const audience = "frontierx.dpdns.org";
+  const issuer = resolveApiBase(audience);
   const serverApiKey = "test-internal-api-key-123456";
 
   const baseOrigin = "http://localhost:9000";

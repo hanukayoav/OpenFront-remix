@@ -1,6 +1,7 @@
 import newsItemsFallback from "resources/news.json";
 import streamsFallback from "resources/streams.json";
 import { z } from "zod";
+import { FRONTIERX_HOST, resolveApiBase } from "../core/ApiBase";
 import type { NewsItem, StreamsFeed } from "../core/ApiSchemas";
 import {
   ClaimAllRewardsResponse,
@@ -968,9 +969,7 @@ export async function createNextLobby(
 }
 
 export function getApiBase() {
-  const domainname = getAudience();
-
-  if (domainname === "localhost") {
+  if (getAudience() === "localhost") {
     const apiDomain = process.env.API_DOMAIN;
     if (apiDomain) {
       return `https://${apiDomain}`;
@@ -978,40 +977,13 @@ export function getApiBase() {
     return localStorage.getItem("apiHost") ?? "http://localhost:8787";
   }
 
-  // If on DuckDNS, Render, or similar platform where subdomains are not used for API
-  if (
-    domainname.endsWith(".duckdns.org") ||
-    domainname.endsWith(".onrender.com") ||
-    (typeof window !== "undefined" &&
-      (window.location.hostname.endsWith(".duckdns.org") ||
-        window.location.hostname.endsWith(".onrender.com")))
-  ) {
-    return `${typeof window !== "undefined" ? window.location.origin : `https://${domainname}`}/api`;
-  }
-
-  // Original logic for custom domains with api. subdomain
-  return `https://api.${domainname}`;
+  return ClientEnv.jwtIssuer();
 }
 
 export function getAudience() {
   // Sourced from BOOTSTRAP_CONFIG (server/desktop-injected) rather than
   // window.location, so the desktop app (app://openfront) targets real infra.
   return ClientEnv.jwtAudience();
-}
-
-const frontierXHost = "frontierx.dpdns.org";
-const frontierXPublicApi = `https://${frontierXHost}/api`;
-type PublicConfig = "cosmetics.json" | "news.json" | "streams.json";
-
-export function getPublicConfigUrl(name: PublicConfig): string {
-  // FrontierX proxies its public feeds under /api on the game host.
-  if (
-    getAudience() === frontierXHost ||
-    window.location.hostname === frontierXHost
-  ) {
-    return `${frontierXPublicApi}/${name}`;
-  }
-  return `${getApiBase()}/${name}`;
 }
 
 // Check if the user's account is linked to a Discord, Google, or email account.
@@ -1175,7 +1147,8 @@ export async function fetchTribeLeaderboard(): Promise<
 
 export async function getNews(): Promise<NewsItem[]> {
   try {
-    const url = getPublicConfigUrl("news.json");
+    const apiBase = getApiBase();
+    const url = `${apiBase}/news.json`;
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
     });
@@ -1191,7 +1164,10 @@ export async function getNews(): Promise<NewsItem[]> {
     }
     // The self-hosted FrontierX API serves an empty feed when it has no news.
     // Keep the bundled notices available in that case.
-    if (url === `${frontierXPublicApi}/news.json` && parsed.data.length === 0) {
+    if (
+      apiBase === resolveApiBase(FRONTIERX_HOST) &&
+      parsed.data.length === 0
+    ) {
       return newsItemsFallback as NewsItem[];
     }
     return parsed.data;
@@ -1206,12 +1182,12 @@ export async function getNews(): Promise<NewsItem[]> {
 // the fallback is validated too. The timeout guards recurring callers (StreamsFeed polls
 // every 60s) from a fetch that never settles.
 async function getServedConfig<T>(
-  name: PublicConfig,
+  name: string,
   schema: z.ZodType<T>,
   fallback: unknown,
 ): Promise<T> {
   try {
-    const res = await fetch(getPublicConfigUrl(name), {
+    const res = await fetch(`${getApiBase()}/${name}`, {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(10_000),
     });

@@ -39,17 +39,17 @@ Mission 22.5 / 22.7 introduces `frontierx-auth` (`src/auth/Server.ts`), an indep
 ```dotenv
 NODE_ENV=production
 GAME_ENV=prod
-DOMAIN=openfront-2.duckdns.org
+DOMAIN=frontierx.dpdns.org
 # Optional explicit overrides (otherwise derived from DOMAIN via ServerEnv):
-AUTH_AUDIENCE=openfront-2.duckdns.org
-AUTH_ISSUER=https://openfront-2.duckdns.org/api
+AUTH_AUDIENCE=frontierx.dpdns.org
+AUTH_ISSUER=https://frontierx.dpdns.org/api
 # Must remain loopback-only in GAME_ENV=prod:
 AUTH_HOST=127.0.0.1
 AUTH_PORT=8787
 AUTH_DATA_DIR=/var/lib/frontierx-auth
 AUTH_PRIVATE_KEY_FILE=/var/lib/frontierx-auth/ed25519-jwk.json
 AUTH_TRUST_PROXY=loopback
-AUTH_ALLOWED_ORIGINS=https://openfront-2.duckdns.org
+AUTH_ALLOWED_ORIGINS=https://frontierx.dpdns.org
 AUTH_GUEST_PUBLIC_LOBBIES=false
 AUTH_ACCOUNT_PUBLIC_LOBBIES=true
 # Generate API_KEY with: openssl rand -hex 32
@@ -76,7 +76,7 @@ OpenFront Master / Worker PM2 environment additions (`DOMAIN` drives `ServerEnv.
 
 ```dotenv
 GAME_ENV=prod
-DOMAIN=openfront-2.duckdns.org
+DOMAIN=frontierx.dpdns.org
 API_KEY=<same secret as auth.env>
 AUTH_INTERNAL_URL=http://127.0.0.1:8787
 TURNSTILE_SITE_KEY=<same Cloudflare Turnstile production site key>
@@ -137,6 +137,6 @@ curl -fsS http://127.0.0.1:8787/ready
    1. Start and verify `sudo systemctl enable --now frontierx-auth.service` and `curl -fsS http://127.0.0.1:8787/ready`.
    2. Add the Nginx location blocks (`sudo nginx -t && sudo systemctl reload nginx`).
    3. Ensure `DOMAIN`, `AUTH_INTERNAL_URL=http://127.0.0.1:8787`, `API_KEY`, and `TURNSTILE_SITE_KEY` are in the PM2 ecosystem/env (leave `AUTH_SERVICE_URL` unset) and `pm2 restart openfront-server --update-env`.
-   4. Verify `curl -fsS https://openfront-2.duckdns.org/api/.well-known/jwks.json` and run a two-client browser smoke test.
+   4. Verify `curl -fsS https://frontierx.dpdns.org/api/.well-known/jwks.json` and run a two-client browser smoke test.
 4. **Rollback**:
    - Stop `sudo systemctl stop frontierx-auth.service` (and `sudo systemctl disable frontierx-auth.service`), remove the Nginx auth location include (`sudo nginx -t && sudo systemctl reload nginx`), unset `AUTH_INTERNAL_URL` (and `AUTH_SERVICE_URL` if set), and restart PM2 (`pm2 restart openfront-server --update-env`) or revert `main` / restore from `/home/ubuntu/backups/openfront_pre_deploy_*.tar.gz`. SQLite data and Ed25519 keys in `/var/lib/frontierx-auth/` remain preserved on disk.

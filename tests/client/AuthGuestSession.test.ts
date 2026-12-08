@@ -79,9 +79,37 @@ describe("Client Guest Session & FrontierAuth integration", () => {
     ).toBe(false);
   });
 
+  it("signs in and restores a FrontierX account through the same-origin API", async () => {
+    const audience = "frontierx.dpdns.org";
+    const issuer = `https://${audience}/api`;
+    setBootstrapConfig("prod", audience);
+    const jwt = makeSignedLookingJwt(issuer, audience);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ jwt, expiresIn: 900 }))
+      .mockResolvedValueOnce(Response.json({ jwt, expiresIn: 900 }));
+
+    expect(
+      await loginFrontierAccount({
+        email: "pilot@frontierx.test",
+        password: "Password!123",
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await userAuth(false)).toMatchObject({ jwt });
+
+    clearLocalSession();
+    expect(await userAuth()).toMatchObject({ jwt });
+    expect(
+      fetchMock.mock.calls.map(([url, options]) => [url, options?.credentials]),
+    ).toEqual([
+      [`${issuer}/auth/login`, "include"],
+      [`${issuer}/auth/refresh`, "include"],
+    ]);
+  });
+
   it("deduplicates concurrent getPlayToken() guest provisioning calls via single-flight /auth/guest", async () => {
     installTurnstileMock("turnstile-guest-token");
-    const expectedIss = `${window.location.origin}/api`;
+    const expectedIss = "https://openfront-2.duckdns.org/api";
     const jwt = makeSignedLookingJwt(expectedIss, "openfront-2.duckdns.org");
 
     const fetchMock = vi
@@ -146,7 +174,7 @@ describe("Client Guest Session & FrontierAuth integration", () => {
 
   it("installs registered, logged-in, and recovered JWT sessions cleanly", async () => {
     installTurnstileMock("turnstile-register-token");
-    const expectedIss = `${window.location.origin}/api`;
+    const expectedIss = "https://openfront-2.duckdns.org/api";
     const jwt = makeSignedLookingJwt(expectedIss, "openfront-2.duckdns.org");
 
     const fetchMock = vi
@@ -190,7 +218,7 @@ describe("Client Guest Session & FrontierAuth integration", () => {
   });
 
   it("serializes /auth/refresh via navigator.locks and reuses freshly broadcasted JWT across concurrent tabs", async () => {
-    const expectedIss = `${window.location.origin}/api`;
+    const expectedIss = "https://openfront-2.duckdns.org/api";
     const jwt = makeSignedLookingJwt(expectedIss, "openfront-2.duckdns.org");
 
     let lockAcquired = 0;

@@ -1,5 +1,6 @@
 import { createLocalJWKSet, JWK } from "jose";
 import { z } from "zod";
+import { resolveApiBase } from "../core/ApiBase";
 import { GameID } from "../core/Schemas";
 import { simpleHash } from "../core/Util";
 import {
@@ -78,20 +79,10 @@ export class ClientEnv {
     return ClientEnv.get().gitCommit;
   }
   static jwtIssuer(): string {
-    const audience = ClientEnv.jwtAudience();
-    if (audience === "localhost") {
-      return "http://localhost:8787";
-    }
-    if (
-      audience.endsWith(".duckdns.org") ||
-      audience.endsWith(".onrender.com") ||
-      (typeof window !== "undefined" &&
-        (window.location.hostname.endsWith(".duckdns.org") ||
-          window.location.hostname.endsWith(".onrender.com")))
-    ) {
-      return `${typeof window !== "undefined" ? window.location.origin : `https://${audience}`}/api`;
-    }
-    return `https://api.${audience}`;
+    return resolveApiBase(
+      ClientEnv.jwtAudience(),
+      typeof window !== "undefined" ? window.location : undefined,
+    );
   }
   private static async fetchJwks(forceRefresh = false): Promise<{
     keys: JWK[];

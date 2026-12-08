@@ -1,5 +1,6 @@
 import { createLocalJWKSet, JWK } from "jose";
 import { z } from "zod";
+import { resolveApiBase } from "../core/ApiBase";
 import {
   DEFAULT_PUBLIC_HOMEPAGE_URL,
   resolveCanonicalUrl,
@@ -94,17 +95,7 @@ export class ServerEnv {
     return process.env.CDN_BASE ?? "";
   }
   static jwtIssuer(): string {
-    const audience = ServerEnv.jwtAudience();
-    if (audience === "localhost") {
-      return "http://localhost:8787";
-    }
-    if (
-      audience.endsWith(".duckdns.org") ||
-      audience.endsWith(".onrender.com")
-    ) {
-      return `https://${audience}/api`;
-    }
-    return `https://api.${audience}`;
+    return resolveApiBase(ServerEnv.jwtAudience());
   }
   static internalApiBase(): string {
     const override = process.env.AUTH_INTERNAL_URL?.trim();
