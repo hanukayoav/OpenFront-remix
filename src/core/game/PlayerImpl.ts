@@ -1584,6 +1584,10 @@ export class PlayerImpl implements Player {
     return this._gold;
   }
 
+  setGold(gold: Gold): void {
+    this._gold = gold < 0n ? 0n : gold;
+  }
+
   addGold(toAdd: Gold, tile?: TileRef): void {
     this._gold += toAdd;
     if (tile) {

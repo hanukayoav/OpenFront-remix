@@ -656,6 +656,7 @@ export interface Player {
 
   // Resources & Troops
   gold(): Gold;
+  setGold(gold: Gold): void;
   addGold(toAdd: Gold, tile?: TileRef): void;
   removeGold(toRemove: Gold): Gold;
   troops(): number;
@@ -827,11 +828,16 @@ export interface Game extends GameMap {
   isSpawnImmunityActive(): boolean;
   isNationSpawnImmunityActive(): boolean;
   elapsedGameSeconds(): number;
+  ticksSinceStart(): number;
 
   // Game State
   ticks(): Tick;
   inSpawnPhase(): boolean;
   endSpawnPhase(): void;
+  initializeTerritoryFromGrid(
+    ownershipGrid: Uint8Array,
+    indexToPlayer: ReadonlyArray<Player | null>,
+  ): void;
   executeNextTick(): GameUpdates;
   drainPackedTileUpdates(): Uint32Array;
   recordMotionPlan(record: MotionPlanRecord): void;

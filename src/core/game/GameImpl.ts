@@ -135,6 +135,7 @@ export class GameImpl implements Game {
     this._terraNullius = new TerraNulliusImpl();
     this._width = _map.width();
     this._height = _map.height();
+    this._map.tileStateBuffer().fill(0);
     this.unitGrid = new UnitGrid(this._map);
     this._waterManager = new WaterManager(
       this._map,
@@ -764,6 +765,47 @@ export class GameImpl implements Game {
     this.recordTileUpdate(tile);
   }
 
+  initializeTerritoryFromGrid(
+    ownershipGrid: Uint8Array,
+    indexToPlayer: ReadonlyArray<Player | null>,
+  ): void {
+    const total = this._width * this._height;
+    if (ownershipGrid.length !== total) {
+      throw new Error(
+        `Ownership grid length ${ownershipGrid.length} does not match map size ${total}`,
+      );
+    }
+
+    const touchedPlayers = new Set<PlayerImpl>();
+    for (let tile = 0; tile < total; tile++) {
+      const countryIdx = ownershipGrid[tile];
+      if (countryIdx === 0) {
+        continue;
+      }
+      const owner = indexToPlayer[countryIdx] as PlayerImpl | null | undefined;
+      if (!owner) {
+        continue;
+      }
+      if (!this.isLand(tile) || this.isImpassable(tile)) {
+        continue;
+      }
+      this._map.setOwnerID(tile, owner.smallID());
+      owner._tiles.add(tile);
+      touchedPlayers.add(owner);
+      this.recordTileUpdate(tile);
+    }
+
+    // Single pass to populate border sets after all tile ownership is written.
+    for (const owner of touchedPlayers) {
+      owner._lastTileChange = this._ticks;
+      owner._tiles.forEach((tile) => {
+        if (this._map.isBorder(tile)) {
+          owner._borderTiles.add(tile);
+        }
+      });
+    }
+  }
+
   relinquish(tile: TileRef) {
     if (!this.hasOwner(tile)) {
       throw new Error(`Cannot relinquish tile because it is unowned`);
@@ -891,7 +933,7 @@ export class GameImpl implements Game {
     );
   }
 
-  private ticksSinceStart(): number {
+  public ticksSinceStart(): number {
     if (this.inSpawnPhase()) {
       return 0;
     }

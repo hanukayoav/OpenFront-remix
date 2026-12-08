@@ -33,6 +33,8 @@ import {
   USER_SETTINGS_CHANGED_EVENT,
   UserSettings,
 } from "../core/game/UserSettings";
+import { defaultNationsDataLoader } from "../core/nations/NationsDataLoader";
+import { getNationById } from "../core/nations/NationsTypes";
 import { WorkerClient } from "../core/worker/WorkerClient";
 import { getPersistentID } from "./Auth";
 import { createFramePacer, RenderStats } from "./FramePacer";
@@ -600,9 +602,17 @@ async function createClientGame(
   // Kick off the font-atlas fetch so it overlaps with worker init; the
   // render passes need it parsed before createWebGLView runs.
   const atlasDataLoad = preloadAtlasData();
+  const nationsScenario = lobbyConfig.gameStartInfo.config.nationsScenario;
+  const nationsDatasetLoad = nationsScenario
+    ? defaultNationsDataLoader.loadDataset()
+    : null;
   const worker = new WorkerClient(lobbyConfig.gameStartInfo, clientID);
   await worker.initialize();
   await atlasDataLoad;
+  const nationsDataset = nationsDatasetLoad ? await nationsDatasetLoad : null;
+  const extraNationFlags = nationsDataset
+    ? nationsDataset.countries.map((c) => ({ name: c.name, flag: c.flag }))
+    : undefined;
   const gameView = new GameView(
     worker,
     config,
@@ -612,6 +622,7 @@ async function createClientGame(
     lobbyConfig.playerClanTag,
     lobbyConfig.gameStartInfo.gameID,
     lobbyConfig.gameStartInfo.players,
+    extraNationFlags,
   );
 
   // Transparent fullscreen overlay used purely as the pointer-event /
@@ -774,6 +785,22 @@ async function createClientGame(
       dualLayerHandle,
       userSettings,
     );
+
+    if (nationsScenario && nationsDataset) {
+      const playerNation = getNationById(
+        nationsDataset,
+        nationsScenario.playerCountryId,
+      );
+      if (playerNation?.spawn) {
+        const [sx, sy] = playerNation.spawn;
+        const bbox = playerNation.bbox;
+        const span = bbox
+          ? Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1], 24)
+          : 80;
+        const desiredScale = Math.max(1.2, Math.min(4.5, 260 / span));
+        gameRenderer.transformHandler.focusWorldPoint(sx, sy, desiredScale);
+      }
+    }
 
     // Releases all WebGL/DOM resources this game created. Without it, stopping
     // a game (e.g. joining another without a page reload) leaks the WebGL

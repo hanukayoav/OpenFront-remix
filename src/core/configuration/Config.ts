@@ -989,7 +989,15 @@ export class Config {
       }
     }
 
-    return Math.min(player.troops() + toAdd, max) - player.troops();
+    const delta = Math.min(player.troops() + toAdd, max) - player.troops();
+    if (this.isNationsScenario() && delta < 0) {
+      return 0;
+    }
+    return delta;
+  }
+
+  isNationsScenario(): boolean {
+    return this._gameConfig.nationsScenario !== undefined;
   }
 
   goldAdditionRate(player: Player | PlayerView): Gold {

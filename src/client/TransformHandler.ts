@@ -403,6 +403,21 @@ export class TransformHandler {
     this.override(oHor, oVer, tScale);
   }
 
+  focusWorldPoint(worldX: number, worldY: number, desiredScale: number) {
+    const vpWidth = this.boundingRect().width;
+    const vpHeight = this.boundingRect().height;
+    const mapWidth = this.game.width();
+    const mapHeight = this.game.height();
+
+    const minFit = Math.min(vpWidth / mapWidth, vpHeight / mapHeight);
+    const tScale = Math.max(minFit, Math.min(8, desiredScale));
+    const oHor = worldX - mapWidth / 2 - (vpWidth - mapWidth) / (2 * tScale);
+    const oVer = worldY - mapHeight / 2 - (vpHeight - mapHeight) / (2 * tScale);
+
+    this.override(oHor, oVer, tScale);
+    this.clampOffsets();
+  }
+
   destroy() {
     this.clearTarget();
     this.lastGoToCallTime = null;

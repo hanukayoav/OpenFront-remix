@@ -149,20 +149,29 @@ export class PlayerExecution implements Execution {
 
     const largestClusterBox = calculateBoundingBox(this.mg, largestCluster);
     this.player.largestClusterBoundingBox = largestClusterBox;
-    const surroundedBy = this.surroundedBySamePlayer(
-      largestCluster,
-      largestClusterBox,
-    );
-    if (surroundedBy && !surroundedBy.isFriendly(this.player)) {
-      this.removeCluster(largestCluster);
+    const isNationsScenario = this.config.isNationsScenario();
+    if (!isNationsScenario) {
+      const surroundedBy = this.surroundedBySamePlayer(
+        largestCluster,
+        largestClusterBox,
+      );
+      if (surroundedBy && !surroundedBy.isFriendly(this.player)) {
+        this.removeCluster(largestCluster);
+      }
     }
 
     // Process remaining clusters
-    for (let i = 0; i < clusters.length; i++) {
-      if (i === largestIndex) continue;
-      const cluster = clusters[i];
-      if (this.isSurrounded(cluster)) {
-        this.removeCluster(cluster);
+    // In Nations mode, preserve real-world sovereign exclaves until borders change in combat.
+    const startTick = this.mg.ticks() - this.mg.ticksSinceStart();
+    const untouchedNationsStart =
+      isNationsScenario && this.player.lastTileChange() <= startTick;
+    if (!untouchedNationsStart) {
+      for (let i = 0; i < clusters.length; i++) {
+        if (i === largestIndex) continue;
+        const cluster = clusters[i];
+        if (this.isSurrounded(cluster)) {
+          this.removeCluster(cluster);
+        }
       }
     }
   }
