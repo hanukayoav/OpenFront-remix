@@ -2,6 +2,7 @@ import { renderNumber } from "../../client/Utils";
 import { UnitView } from "../../client/view";
 import { Config } from "../configuration/Config";
 import { SharedWaterCache } from "../execution/nation/SharedWaterCache";
+import type { NationsScenario } from "../nations/NationsScenario";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
 import { PathFinder } from "../pathfinding/types";
 import { AllPlayersStats, ClientID, Winner } from "../Schemas";
@@ -75,6 +76,7 @@ export function createGame(
 export type CellString = string;
 
 export class GameImpl implements Game {
+  nationsRuntime?: NationsScenario;
   private _ticks = 0;
   private startTick: number | null = null;
 
@@ -485,6 +487,7 @@ export class GameImpl implements Game {
   executeNextTick(): GameUpdates {
     this.updates = createGameUpdatesMap();
     this.tileUpdatePairs.length = 0;
+    this.nationsRuntime?.advance();
     this.execs.forEach((e) => {
       if (
         (!this.inSpawnPhase() || e.activeDuringSpawnPhase()) &&
@@ -508,6 +511,7 @@ export class GameImpl implements Game {
 
     this.execs.push(...inited);
     this.unInitExecs = unInited;
+    this.nationsRuntime?.tick();
     for (const player of this._players.values()) {
       const update = player.toUpdate(
         this.playerStatsQuads,
@@ -611,7 +615,7 @@ export class GameImpl implements Game {
     this._players.forEach((p) => {
       hash += p.hash();
     });
-    return hash;
+    return hash + (this.nationsRuntime?.hash() ?? 0);
   }
 
   terraNullius(): TerraNullius {

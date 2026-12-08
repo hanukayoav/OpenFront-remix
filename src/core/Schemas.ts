@@ -56,7 +56,9 @@ export type Intent =
   | ToggleGameStartTimer
   | TankStrikeIntent
   | SetTankRallyPointIntent
-  | ClaimSupplyDropIntent;
+  | ClaimSupplyDropIntent
+  | NationsTacticIntent
+  | NationsObjectiveIntent;
 
 export type AttackIntent = z.infer<typeof AttackIntentSchema>;
 export type CancelAttackIntent = z.infer<typeof CancelAttackIntentSchema>;
@@ -98,6 +100,10 @@ export type SetTankRallyPointIntent = z.infer<
   typeof SetTankRallyPointIntentSchema
 >;
 export type ClaimSupplyDropIntent = z.infer<typeof ClaimSupplyDropIntentSchema>;
+export type NationsTacticIntent = z.infer<typeof NationsTacticIntentSchema>;
+export type NationsObjectiveIntent = z.infer<
+  typeof NationsObjectiveIntentSchema
+>;
 
 export type Turn = z.infer<typeof TurnSchema>;
 export type GameConfig = z.infer<typeof GameConfigSchema>;
@@ -643,6 +649,17 @@ export const ClaimSupplyDropIntentSchema = z.object({
   tile: z.number().optional(),
 });
 
+export const NationsTacticIntentSchema = z.object({
+  type: z.literal("nations_tactic"),
+  tactic: z.enum(["recon_pulse", "air_strike"]),
+  tile: z.number().int().nonnegative(),
+});
+
+export const NationsObjectiveIntentSchema = z.object({
+  type: z.literal("nations_objective"),
+  claim: z.boolean(),
+});
+
 export const IntentSchema = z.discriminatedUnion("type", [
   AttackIntentSchema,
   CancelAttackIntentSchema,
@@ -672,6 +689,8 @@ export const IntentSchema = z.discriminatedUnion("type", [
   TankStrikeIntentSchema,
   SetTankRallyPointIntentSchema,
   ClaimSupplyDropIntentSchema,
+  NationsTacticIntentSchema,
+  NationsObjectiveIntentSchema,
 ]);
 
 // StampedIntent = Intent with server-stamped clientID (used in turns and execution)

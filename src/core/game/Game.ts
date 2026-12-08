@@ -1,4 +1,5 @@
 import { Config } from "../configuration/Config";
+import type { NationsScenario } from "../nations/NationsScenario";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
 import { PathFinder } from "../pathfinding/types";
 import { AllPlayersStats, ClientID } from "../Schemas";
@@ -831,6 +832,7 @@ export interface Game extends GameMap {
   ticksSinceStart(): number;
 
   // Game State
+  nationsRuntime?: NationsScenario;
   ticks(): Tick;
   inSpawnPhase(): boolean;
   endSpawnPhase(): void;

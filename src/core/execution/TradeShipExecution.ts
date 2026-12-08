@@ -33,7 +33,10 @@ export class TradeShipExecution implements Execution {
   init(mg: Game, ticks: number): void {
     this.mg = mg;
     const stagger =
-      TradeShipExecution._staggerCounter++ % WaterPathFinder.STAGGER_SPREAD;
+      (mg.config().isNationsScenario()
+        ? ticks + this.srcPort.id() + this._dstPort.id()
+        : TradeShipExecution._staggerCounter++) %
+      WaterPathFinder.STAGGER_SPREAD;
     this.pathFinder = new WaterPathFinder(mg, stagger);
   }
 

@@ -86,7 +86,17 @@ export class PlayerExecution implements Execution {
     }
 
     const troopInc = this.config.troopIncreaseRate(this.player);
-    this.player.addTroops(troopInc);
+    const mobilization =
+      this.mg.nationsRuntime?.events.troopPercent(this.mg.ticksSinceStart()) ??
+      100;
+    this.player.addTroops(
+      mobilization > 100 && troopInc > 0
+        ? Math.min(
+            (troopInc * mobilization) / 100,
+            this.config.maxTroops(this.player) - this.player.troops(),
+          )
+        : troopInc,
+    );
     const goldFromWorkers = this.config.goldAdditionRate(this.player);
     this.player.addGold(goldFromWorkers);
 

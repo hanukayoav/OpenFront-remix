@@ -1,4 +1,5 @@
 import { Execution, Game } from "../game/Game";
+import { NationsActionExecution } from "../nations/NationsActionExecution";
 import { PseudoRandom } from "../PseudoRandom";
 import { ClientID, GameID, StampedIntent, Turn } from "../Schemas";
 import { simpleHash } from "../Util";
@@ -154,6 +155,11 @@ export class Executor {
         );
       case "claim_supply_drop":
         return new ClaimSupplyDropExecution(player, intent.dropId, intent.tile);
+      case "nations_tactic":
+      case "nations_objective":
+        return this.mg.config().isNationsScenario()
+          ? new NationsActionExecution(player, intent)
+          : new NoOpExecution();
       default:
         throw new Error(`intent type ${intent} not found`);
     }

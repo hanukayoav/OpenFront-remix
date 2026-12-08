@@ -63,7 +63,10 @@ export class TransportShipExecution implements Execution {
     this.mg = mg;
     this.target = mg.owner(this.ref);
     const stagger =
-      TransportShipExecution._staggerCounter++ % WaterPathFinder.STAGGER_SPREAD;
+      (mg.config().isNationsScenario()
+        ? ticks + this.attacker.smallID() + this.ref
+        : TransportShipExecution._staggerCounter++) %
+      WaterPathFinder.STAGGER_SPREAD;
     this.pathFinder = new WaterPathFinder(mg, stagger);
 
     if (
@@ -258,6 +261,7 @@ export class TransportShipExecution implements Execution {
           }
           return;
         }
+        this.mg.nationsRuntime?.reportBreach(this.attacker, this.dst, true);
         this.attacker.conquer(this.dst);
         if (this.target.isPlayer() && this.attacker.isFriendly(this.target)) {
           this.attacker.addTroops(this.boat.troops());

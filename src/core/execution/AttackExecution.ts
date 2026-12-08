@@ -32,6 +32,7 @@ export class AttackExecution implements Execution {
   private map: GameMap;
 
   private attack: Attack | null = null;
+  private breachReported = false;
 
   // Cached smallIDs for integer owner comparisons in hot loops.
   private ownerSmallID: number;
@@ -349,6 +350,10 @@ export class AttackExecution implements Execution {
     }
     const tankFiringRange = hasTanks ? this.mg.config().tankFiringRange() : 0;
 
+    const nations =
+      this.sourceTile === null && targetPlayer?.type() === PlayerType.Human
+        ? this.mg.nationsRuntime
+        : undefined;
     while (numTilesPerTick > 0) {
       if (troopCount < 1) {
         this.attack.delete();
@@ -381,6 +386,10 @@ export class AttackExecution implements Execution {
         this.map.isImpassable(tileToConquer)
       ) {
         continue;
+      }
+      if (nations && !this.breachReported) {
+        nations.reportBreach(this._owner, tileToConquer, false);
+        this.breachReported = true;
       }
       this.addNeighbors(tileToConquer);
       const { attackerTroopLoss, defenderTroopLoss, tilesPerTickUsed } = this.mg

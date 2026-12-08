@@ -997,7 +997,10 @@ export class Config {
   }
 
   isNationsScenario(): boolean {
-    return this._gameConfig.nationsScenario !== undefined;
+    return (
+      this._gameConfig.gameType === GameType.Singleplayer &&
+      this._gameConfig.nationsScenario !== undefined
+    );
   }
 
   goldAdditionRate(player: Player | PlayerView): Gold {
