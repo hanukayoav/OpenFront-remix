@@ -9,7 +9,19 @@ dist/
 TODO.txt
 resources/images/.DS_Store
 resources/.DS_Store
+# Environment files
 .env*
+*.env
+!example.env
+
+# Private keys, certificates, and signing JWKs
+*.pem
+*.key
+*.p12
+*.pfx
+*jwk*.json
+id_rsa*
+id_ed25519*
 .DS_Store
 .clinic/
 NOTES.md
@@ -29,7 +41,12 @@ map-generator/*.exe
 *debug*.txt
 eslint_out.txt
 tests/perf/output/
-data/frontierx-auth/
+# Local data directories and SQLite databases
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
 
 # Locally built Go binary (gen-maps uses `go run .`)
 map-generator/map-generator
