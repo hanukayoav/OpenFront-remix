@@ -1078,13 +1078,57 @@ export const ArchivedAnalyticsRecordSchema = AnalyticsRecordSchema.extend({
   }),
 });
 
-export const GameRecordSchema = AnalyticsRecordSchema.extend({
-  turns: TurnSchema.array(),
-});
+// Nations replays retain stable roster IDs when a recorded intent references
+// a country. Live multiplayer intents still use the regular ID schemas.
+const NationsPlayerTargetID = z.union([
+  ID,
+  z
+    .string()
+    .regex(/^nation-[A-Z0-9]+(?:-[A-Z0-9]+)*$/)
+    .max(39),
+]);
+const NationsArchiveIntentSchema = z
+  .discriminatedUnion("type", [
+    AttackIntentSchema.extend({ targetID: NationsPlayerTargetID.nullable() }),
+    AllianceRequestIntentSchema.extend({ recipient: NationsPlayerTargetID }),
+    AllianceRejectIntentSchema.extend({ requestor: NationsPlayerTargetID }),
+    AllianceExtensionIntentSchema.extend({ recipient: NationsPlayerTargetID }),
+    BreakAllianceIntentSchema.extend({ recipient: NationsPlayerTargetID }),
+    TargetPlayerIntentSchema.extend({ target: NationsPlayerTargetID }),
+    EmojiIntentSchema.extend({
+      recipient: z.union([NationsPlayerTargetID, z.literal(AllPlayers)]),
+    }),
+    EmbargoIntentSchema.extend({ targetID: NationsPlayerTargetID }),
+    DonateGoldIntentSchema.extend({ recipient: NationsPlayerTargetID }),
+    DonateTroopIntentSchema.extend({ recipient: NationsPlayerTargetID }),
+    QuickChatIntentSchema.extend({
+      recipient: NationsPlayerTargetID,
+      target: NationsPlayerTargetID.optional(),
+    }),
+  ])
+  .and(z.object({ clientID: ID }));
 
-export const PartialGameRecordSchema = PartialAnalyticsRecordSchema.extend({
-  turns: TurnSchema.array(),
-});
+const NationsArchiveFields = {
+  info: GameEndInfoSchema.extend({
+    config: GameConfigSchema.extend({
+      gameType: z.literal(GameType.Singleplayer),
+      nationsScenario: GameConfigSchema.shape.nationsScenario.unwrap(),
+    }),
+  }),
+  turns: TurnSchema.extend({
+    intents: z.union([StampedIntentSchema, NationsArchiveIntentSchema]).array(),
+  }).array(),
+};
+
+export const GameRecordSchema = z.union([
+  AnalyticsRecordSchema.extend({ turns: TurnSchema.array() }),
+  AnalyticsRecordSchema.extend(NationsArchiveFields),
+]);
+
+export const PartialGameRecordSchema = z.union([
+  PartialAnalyticsRecordSchema.extend({ turns: TurnSchema.array() }),
+  PartialAnalyticsRecordSchema.extend(NationsArchiveFields),
+]);
 
 export type PartialGameRecord = z.infer<typeof PartialGameRecordSchema>;
 
