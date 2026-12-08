@@ -35,10 +35,9 @@
     "join": "Liitu Lobby'ga",
     "solo": "Üksi",
     "game_info": "Mängu info",
-    "wiki": "Viki",
     "privacy_policy": "Privaatsuspoliitika",
     "terms_of_service": "Kasutustingimused",
-    "copyright": "© OpenFront™ ja kaastöölised",
+    "copyright": "© FrontierX ja kaastöölised",
     "play": "Mängi",
     "news": "Uudised",
     "store": "Pood",
@@ -681,7 +680,6 @@
     "not_enough_money": "Pole piisavalt raha"
   },
   "win_modal": {
-    "support_openfront": "Toeta OpenFront'i!",
     "territory_pattern": "Osta territooriumi skin, et minna reklaami-vabaks!",
     "died": "Sa said surma",
     "your_team": "Sinu tiim võitis!",
@@ -694,9 +692,6 @@
     "spectate": "Hakka pealtvaatajaks",
     "requeue": "Mängi uuesti",
     "wishlist": "Pane soovilisti Steam'is!",
-    "join_discord": "Ühine meie Discordi kogukonnaga!",
-    "discord_description": "Liitu teiste mängijatega, avasta uusi fuktsioone ja võida auhindu!",
-    "join_server": "Mine serverisse",
     "youtube_tutorial": "Vajad abi?"
   },
   "leaderboard": {

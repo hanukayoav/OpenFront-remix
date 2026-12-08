@@ -21,7 +21,6 @@
     "instructions": "Navodila",
     "how_to_play": "Kako igrati",
     "advertise": "Oglaševanje",
-    "wiki": "Wiki",
     "privacy_policy": "Politika zasebnosti",
     "terms_of_service": "Pogoji storitve"
   },
@@ -466,7 +465,6 @@
     "not_enough_money": "Ni dovolj denarja"
   },
   "win_modal": {
-    "support_openfront": "Podprite OpenFront!",
     "territory_pattern": "Kupite vzorec teritorija, da podprete OpenFront!",
     "died": "Umrl si",
     "your_team": "Vaša ekipa je zmagala!",

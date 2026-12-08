@@ -832,10 +832,9 @@
   "main": {
     "account": "Konto",
     "clans": "Klaner",
-    "copyright": "© OpenFront™ og bidragydere",
+    "copyright": "© FrontierX og bidragydere",
     "create": "Opret Lobby",
     "discord_avatar_alt": "Discord profilavatar",
-    "github": "GitHub",
     "go_to_troubleshooting": "Gå til vores fejlfindingsside",
     "help": "Hjælp",
     "join": "Deltag i lobby",
@@ -854,7 +853,6 @@
     "title": "OpenFront (ALPHA)",
     "troubleshooting": "Fejlfinding",
     "user_avatar_alt": "{username}s avatar",
-    "wiki": "Wiki",
     "game_info": "Spil info"
   },
   "map": {
@@ -1018,7 +1016,7 @@
   },
   "news_box": {
     "dismiss": "Afvis",
-    "firefox_warning": "OpenFront.io fungerer ikke godt med [Firefox-baserede browsere](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Vi anbefaler dig at bruge en [Chromium-baseret browser](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) for den bedste ydeevne.",
+    "firefox_warning": "FrontierX fungerer ikke godt med [Firefox-baserede browsere](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Vi anbefaler dig at bruge en [Chromium-baseret browser](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) for den bedste ydeevne.",
     "go_to_item": "Gå til element {num}",
     "news": "NYHEDER",
     "tournament": "TURNERING",
@@ -1483,17 +1481,13 @@
   },
   "win_modal": {
     "died": "Du døde",
-    "discord_description": "Forbind med spillere, opdag nye funktioner og vind præmier!",
     "exit": "Afslut Spil",
-    "join_discord": "Tilmeld Dig Vores Discord Fællesskab!",
-    "join_server": "Tilslut Server",
     "keep": "Fortsæt Spillet",
     "nation_won": "Nation {nation} har vundet!",
     "other_team": "{team} hold har vundet!",
     "other_won": "{player} har vundet!",
     "requeue": "Spil igen",
     "spectate": "Forsæt som tilskuer",
-    "support_openfront": "Støt OpenFront!",
     "territory_pattern": "Køb et territoriums-skin for at spille uden annoncer!",
     "wishlist": "Føj til ønskelisten på Steam!",
     "you_won": "Du Vandt!",

@@ -962,10 +962,9 @@
   "main": {
     "account": "アカウント",
     "clans": "クラン",
-    "copyright": "©️ OpenFront™ と貢献者",
+    "copyright": "©️ FrontierX と貢献者",
     "create": "ロビーを作成",
     "discord_avatar_alt": "Discordのプロフィールアバター",
-    "github": "GitHub",
     "go_to_troubleshooting": "トラブルシューティングページに移動",
     "help": "ヘルプ",
     "join": "ロビーに参加",
@@ -983,8 +982,7 @@
     "terms_of_service": "利用規約",
     "title": "OpenFront (ALPHA)",
     "troubleshooting": "トラブルシューティング",
-    "user_avatar_alt": "{username}のアバター",
-    "wiki": "Wiki"
+    "user_avatar_alt": "{username}のアバター"
   },
   "map": {
     "achiran": "アチラン",
@@ -1189,7 +1187,7 @@
   },
   "news_box": {
     "dismiss": "無視",
-    "firefox_warning": "OpenFront.ioは[Firefoxベースのブラウザ](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox)でうまく動作しません。良いパフォーマンスのために[Chromiumベースのブラウザ](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium)を使用するのをおすすめします。",
+    "firefox_warning": "FrontierXは[Firefoxベースのブラウザ](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox)でうまく動作しません。良いパフォーマンスのために[Chromiumベースのブラウザ](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium)を使用するのをおすすめします。",
     "go_to_item": "{num}番目のアイテムに移動",
     "news": "お知らせ",
     "tournament": "トーナメント",
@@ -1446,12 +1444,6 @@
     "avatar_alt": "Steamアバター",
     "default_name": "Steamプレイヤー"
   },
-  "steam_wishlist": {
-    "cta": "ウィッシュリストに追加",
-    "on_steam": "SteamでOpenFrontを開く",
-    "release": "2026年７月〜９月に公開",
-    "title": "OpenFrontをウィッシュリストに登録！"
-  },
   "store": {
     "already_subscribed": "既に購入されています。",
     "change_tier_failed": "サブスクリプションを更新できませんでした。もう一度お試しください。",
@@ -1472,9 +1464,6 @@
     "insufficient_currency_body": "{item}を購入するには、あと{amount, number} {currency}必要です。",
     "insufficient_currency_title": "{currency}が不足しています",
     "login_required": "通貨で購入するにはログインする必要があります。",
-    "merch": "グッズ",
-    "merch_blurb": "OpenFrontの公式グッズが自宅に届く！",
-    "merch_visit_store": "ストアに行く",
     "no_crowns": "現在、クラウンで購入できるアイテムはありません。新しいアイテムの追加をお待ちください。",
     "no_effects": "現在、入手できるエフェクトはありません。新しいアイテムの追加をお待ちください。",
     "no_flags": "利用可能な旗はありません。新しいアイテムの追加をお待ちください。",
@@ -1753,10 +1742,7 @@
   },
   "win_modal": {
     "died": "あなたは死んでしまった",
-    "discord_description": "プレイヤーとつながり、新しい機能を発見し、賞品を獲得しましょう！",
     "exit": "ゲームから退出",
-    "join_discord": "Discordコミュニティに参加しよう！",
-    "join_server": "サーバに入る",
     "keep": "観戦する",
     "match_cancelled": "マッチがキャンセルされました — 全てのプレイヤーがスポーンしていません",
     "nation_won": "国家 {nation} が勝利しました！",
@@ -1765,7 +1751,6 @@
     "other_won": "{player}の勝利！",
     "requeue": "もう一度プレイする",
     "spectate": "観戦する",
-    "support_openfront": "OpenFront を支援！",
     "territory_pattern": "広告を見て領土スキンを手に入れよう！",
     "you_won": "勝利！",
     "your_team": "あなたのチームの勝利！",

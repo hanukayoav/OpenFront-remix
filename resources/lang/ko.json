@@ -35,10 +35,9 @@
     "join": "로비 입장",
     "solo": "혼자 하기",
     "game_info": "게임 정보",
-    "wiki": "위키",
     "privacy_policy": "개인정보보호정책",
     "terms_of_service": "서비스 이용 약관",
-    "copyright": "© OpenFront™ 및 기여자",
+    "copyright": "© FrontierX 및 기여자",
     "play": "플레이",
     "news": "소식",
     "store": "상점",
@@ -681,7 +680,6 @@
     "not_enough_money": "돈이 부족합니다"
   },
   "win_modal": {
-    "support_openfront": "OpenFront를 후원해주세요!",
     "territory_pattern": "영토 스킨을 구매하고 광고 없이 플레이하세요!",
     "died": "죽었습니다",
     "your_team": "우리팀이 승리했습니다!",
@@ -694,9 +692,6 @@
     "spectate": "관전하기",
     "requeue": "다시 하기",
     "wishlist": "Steam에서 찜하기!",
-    "join_discord": "저희 디스코드 커뮤니티에 참여하세요!",
-    "discord_description": "플레이어와 연결하고, 새로운 기능을 발견하고, 상품을 획득하세요!",
-    "join_server": "서버 참가",
     "youtube_tutorial": "도움이 필요하신가요?"
   },
   "leaderboard": {

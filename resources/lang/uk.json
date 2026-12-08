@@ -962,10 +962,9 @@
   "main": {
     "account": "Акаунт",
     "clans": "Клани",
-    "copyright": "© OpenFront™ і співавтори",
+    "copyright": "© FrontierX і співавтори",
     "create": "Створити лобі",
     "discord_avatar_alt": "Аватар профілю Discord",
-    "github": "GitHub",
     "go_to_troubleshooting": "До сторінки усунення неполадок",
     "help": "Допомога",
     "join": "Приєднатися до лобі",
@@ -983,8 +982,7 @@
     "terms_of_service": "Умови користування",
     "title": "OpenFront (АЛЬФА)",
     "troubleshooting": "Усунення неполадок",
-    "user_avatar_alt": "Аватар {username}",
-    "wiki": "Вікі"
+    "user_avatar_alt": "Аватар {username}"
   },
   "map": {
     "achiran": "Акіран",
@@ -1189,7 +1187,7 @@
   },
   "news_box": {
     "dismiss": "Відхилити",
-    "firefox_warning": "OpenFront.io погано працює з браузерами на основі [Firefox](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Ми рекомендуємо використовувати [браузери на основі Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) для найкращої продуктивності.",
+    "firefox_warning": "FrontierX погано працює з браузерами на основі [Firefox](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Ми рекомендуємо використовувати [браузери на основі Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) для найкращої продуктивності.",
     "go_to_item": "Перейти до пункту {num}",
     "news": "НОВИНИ",
     "tournament": "ТУРНІР",
@@ -1446,12 +1444,6 @@
     "avatar_alt": "Steam-аватар",
     "default_name": "Steam-гравець"
   },
-  "steam_wishlist": {
-    "cta": "Додайте до списку бажаного",
-    "on_steam": "OpenFront у Steam",
-    "release": "Випуск III кварталу 2026",
-    "title": "Додайте OpenFront до списку бажаного у Steam!"
-  },
   "store": {
     "already_subscribed": "Підписку вже оформлено.",
     "change_tier_failed": "Не вдалось оновити підписку. Спробуйте ще раз.",
@@ -1472,9 +1464,6 @@
     "insufficient_currency_body": "Потрібно ще {amount, number} {currency}, щоб купити «{item}».",
     "insufficient_currency_title": "Недостатньо {currency}",
     "login_required": "Ви повинні увійти, щоб здійснити покупку за допомогою валюти.",
-    "merch": "Мерч",
-    "merch_blurb": "Замовте мерч від OpenFront прямо до своїх дверей!",
-    "merch_visit_store": "Відвідати крамницю",
     "no_crowns": "Немає доступних корон. Повертайтеся пізніше за новими товарами.",
     "no_effects": "Немає доступних ефектів. Повертайтеся пізніше за новими товарами.",
     "no_flags": "Немає доступних прапорів. Повертайтеся пізніше за новими товарами.",
@@ -1753,10 +1742,7 @@
   },
   "win_modal": {
     "died": "Ви загинули",
-    "discord_description": "Спілкуйтеся з гравцями, відкривайте нові можливості та вигравайте призи!",
     "exit": "Вийти з гри",
-    "join_discord": "Приєднуйтеся до нашої Discord-спільноти!",
-    "join_server": "Приєднатися до сервера",
     "keep": "Продовжити гру",
     "match_cancelled": "Матч скасовано: не всі гравці з’явилися",
     "nation_won": "Нація {nation} перемогла!",
@@ -1765,7 +1751,6 @@
     "other_won": "Гравець {player} переміг!",
     "requeue": "Грати ще раз",
     "spectate": "Спостерігати",
-    "support_openfront": "Підтримайте OpenFront!",
     "territory_pattern": "Придбайте скін території, щоб позбавитися від реклами!",
     "you_won": "Ви перемогли!",
     "your_team": "Ваша команда перемогла!",

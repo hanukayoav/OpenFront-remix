@@ -36,10 +36,9 @@
     "join": "Lobby biträtte",
     "solo": "Elei",
     "game_info": "Spieuinfo",
-    "wiki": "Wiki",
     "privacy_policy": "Dateschutzerklärig",
     "terms_of_service": "Nutzigsbedingige",
-    "copyright": "©️ OpenFront™ und Mitwirkendi",
+    "copyright": "©️ FrontierX und Mitwirkendi",
     "play": "Spiele",
     "news": "Neuigkeite",
     "store": "Shop",
@@ -717,7 +716,6 @@
     "not_enough_money": "Nid gnue Gäud"
   },
   "win_modal": {
-    "support_openfront": "Ungerstütz OpenFront!",
     "territory_pattern": "Chouf es Gebietsmuster, um werbefrei z spiele!",
     "died": "Du bisch gstorbe",
     "your_team": "Dis team het gwunne!",
@@ -730,9 +728,6 @@
     "spectate": "Zueluege",
     "requeue": "No einisch spiele",
     "wishlist": "Zur Steam-Wunschliste hinzufüege!",
-    "join_discord": "Tritt üsere Discord-Community bi!",
-    "discord_description": "Verbind di mit Spieler, entdeck neui Features und gwinn Prise!",
-    "join_server": "Server biträtte",
     "youtube_tutorial": "Bruchsch hüuf?"
   },
   "leaderboard": {

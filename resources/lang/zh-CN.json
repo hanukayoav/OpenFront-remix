@@ -38,10 +38,9 @@
     "join": "加入房间",
     "solo": "单人模式",
     "game_info": "游戏信息",
-    "wiki": "游戏百科",
     "privacy_policy": "隐私政策",
     "terms_of_service": "服务条款",
-    "copyright": "© OpenFront™ 和贡献者们",
+    "copyright": "© FrontierX 和贡献者们",
     "play": "游戏",
     "news": "公告",
     "store": "商店",
@@ -777,7 +776,6 @@
     "not_enough_money": "金钱不足"
   },
   "win_modal": {
-    "support_openfront": "支持 OpenFront！",
     "territory_pattern": "购买皮肤即可去除广告！",
     "died": "你已经死了",
     "your_team": "你的队伍获胜了！",
@@ -790,9 +788,6 @@
     "spectate": "观战",
     "requeue": "再玩一次",
     "wishlist": "将游戏加入 Steam 愿望单！",
-    "join_discord": "加入我们的 Discord 社区！",
-    "discord_description": "与玩家交流，发现新功能，并赢取奖品！",
-    "join_server": "加入服务器",
     "youtube_tutorial": "需要帮助吗？"
   },
   "leaderboard": {
@@ -1089,7 +1084,7 @@
     "warning": "警告",
     "dismiss": "忽略",
     "go_to_item": "跳转到商品 {num}",
-    "firefox_warning": "Openfront.io 在 [基于 Firefox 的浏览器](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) 上表现不佳。我们推荐你使用 [基于 Chromium 的浏览器](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) 来获得最佳性能体验。"
+    "firefox_warning": "FrontierX 在 [基于 Firefox 的浏览器](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) 上表现不佳。我们推荐你使用 [基于 Chromium 的浏览器](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) 来获得最佳性能体验。"
   },
   "ios_banner": {
     "text": "将 OpenFront 添加到主屏幕，获得全屏体验",

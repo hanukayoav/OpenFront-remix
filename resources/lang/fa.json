@@ -832,10 +832,9 @@
   "main": {
     "account": "حساب",
     "clans": "قبیله ها",
-    "copyright": "© اوپن فرانت™ و مشارکت‌کنندگان",
+    "copyright": "© FrontierX و مشارکت‌کنندگان",
     "create": "ساخت لابی",
     "discord_avatar_alt": "آواتار پروفایل دیسکرد",
-    "github": "گیت‌هاب",
     "go_to_troubleshooting": "به صفحه عیب یابی بروید",
     "help": "راهنما",
     "join": "پیوستن به لابی",
@@ -854,7 +853,6 @@
     "title": "OpenFront (نسخه آلفا)",
     "troubleshooting": "عیب یابی",
     "user_avatar_alt": "آواتار {username}",
-    "wiki": "ویکی",
     "game_info": "اطلاعات بازی"
   },
   "map": {
@@ -1018,7 +1016,7 @@
   },
   "news_box": {
     "dismiss": "نادیده گرفتن",
-    "firefox_warning": "OpenFront.io با [مرورگرهای مبتنی بر فایرفاکس](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) عملکرد خوبی ندارد. برای بهترین عملکرد، توصیه می‌کنیم از [مرورگر مبتنی بر کرومیوم](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) استفاده کنید.",
+    "firefox_warning": "FrontierX با [مرورگرهای مبتنی بر فایرفاکس](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) عملکرد خوبی ندارد. برای بهترین عملکرد، توصیه می‌کنیم از [مرورگر مبتنی بر کرومیوم](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) استفاده کنید.",
     "go_to_item": "رفتن به آیتم {num}",
     "news": "تازه‌ها",
     "tournament": "تورنمنت",
@@ -1483,17 +1481,13 @@
   },
   "win_modal": {
     "died": "شما کشته شدید",
-    "discord_description": "با بازیکنان ارتباط برقرار کنید، ویژگی‌های جدید را کشف کنید و جوایز برنده شوید!",
     "exit": "خروج از بازی",
-    "join_discord": "به انجمن دیسکورد ما بپیوندید!",
-    "join_server": "به سرور بپیوندید",
     "keep": "به بازی کردن ادامه دهید",
     "nation_won": "ملت {nation} پیروز شد!",
     "other_team": "تیم {team} برنده شد!",
     "other_won": "{player} برنده شد!",
     "requeue": "بازی دوباره",
     "spectate": "تماشا کردن",
-    "support_openfront": "از OpenFront حمایت کنید!",
     "territory_pattern": "یک پوستهٔ سرزمین بخرید تا از تبلیغات رها شوید!",
     "wishlist": "افزودن به لیست علاقه‌مندی‌ها در استیم!",
     "you_won": "شما بردید!",

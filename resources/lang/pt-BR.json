@@ -962,10 +962,9 @@
   "main": {
     "account": "Conta",
     "clans": "Clãs",
-    "copyright": "© OpenFront™ e Contribuidores",
+    "copyright": "© FrontierX e Contribuidores",
     "create": "Criar Sala",
     "discord_avatar_alt": "Avatar do perfil do Discord",
-    "github": "GitHub",
     "go_to_troubleshooting": "Vá para nossa página de solução de problemas",
     "help": "Ajuda",
     "join": "Entrar na Sala",
@@ -983,8 +982,7 @@
     "terms_of_service": "Termos de Serviço",
     "title": "OpenFront (ALFA)",
     "troubleshooting": "Solução de problemas",
-    "user_avatar_alt": "Avatar de {username}",
-    "wiki": "Wiki"
+    "user_avatar_alt": "Avatar de {username}"
   },
   "map": {
     "achiran": "Achiran",
@@ -1189,7 +1187,7 @@
   },
   "news_box": {
     "dismiss": "Ignorar",
-    "firefox_warning": "O OpenFront.io não performa bem com navegadores baseados em Firefox\n(https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Recomendamos que você utilize um navegador baseado no Chromium\n(https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) para um melhor desempenho.",
+    "firefox_warning": "O FrontierX não performa bem com navegadores baseados em Firefox\n(https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Recomendamos que você utilize um navegador baseado no Chromium\n(https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) para um melhor desempenho.",
     "go_to_item": "Ir para o item {num}",
     "news": "NOTÍCIAS",
     "tournament": "TORNEIO",
@@ -1446,12 +1444,6 @@
     "avatar_alt": "Avatar do Steam",
     "default_name": "Jogador da Steam"
   },
-  "steam_wishlist": {
-    "cta": "Adicione à lista de desejos",
-    "on_steam": "OpenFront Na Steam",
-    "release": "Disponível em Q3 2026",
-    "title": "Coloque o OpenFront na Lista de Desejo na Steam!"
-  },
   "store": {
     "already_subscribed": "Já inscrito.",
     "change_tier_failed": "Não foi possível atualizar sua assinatura. Por favor, tente novamente.",
@@ -1472,9 +1464,6 @@
     "insufficient_currency_body": "Você precisa {amount, number} mais {currency} para comprar {item}.",
     "insufficient_currency_title": "{currency} Insuficiente",
     "login_required": "Você deve estar logado para comprar com moeda.",
-    "merch": "Produtos",
-    "merch_blurb": "Obtenha os produtos da OpenFront enviado para a sua porta!",
-    "merch_visit_store": "Visitar Loja",
     "no_crowns": "Nenhuma coroa disponível. Volte mais tarde para novos itens.",
     "no_effects": "Nenhum efeito disponível. Volte mais tarde para novos itens.",
     "no_flags": "Nenhuma bandeira disponível. Volte mais tarde para novos itens.",
@@ -1753,10 +1742,7 @@
   },
   "win_modal": {
     "died": "Você Morreu",
-    "discord_description": "Conecte-se com jogadores, descubra novos recursos e ganhe prêmios!",
     "exit": "Sair do Jogo",
-    "join_discord": "Junte-se à Nossa Comunidade no Discord!",
-    "join_server": "Entrar no Servidor",
     "keep": "Continuar Jogando",
     "match_cancelled": "Partida cancelada — nem todos os jogadores foram gerados",
     "nation_won": "A nação {nation} venceu!",
@@ -1765,7 +1751,6 @@
     "other_won": "{player} Venceu!",
     "requeue": "Jogar Novamente",
     "spectate": "Assistir",
-    "support_openfront": "Suporte OpenFront!",
     "territory_pattern": "Compre uma skin de território parar ficar sem propagandas!",
     "you_won": "Você Venceu!",
     "your_team": "Sua Equipe Venceu!",

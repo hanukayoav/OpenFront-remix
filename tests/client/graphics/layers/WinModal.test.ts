@@ -157,10 +157,6 @@ describe("WinModal pattern promotion", () => {
     vi.mocked(resolveCosmetics).mockReturnValue(purchasablePatterns);
 
     modal = document.createElement("win-modal") as WinModal;
-    Object.assign(modal as unknown as { rand: number; isWin: boolean }, {
-      rand: 0.75,
-      isWin: true,
-    });
     document.body.appendChild(modal);
     await modal.updateComplete;
 
@@ -169,6 +165,11 @@ describe("WinModal pattern promotion", () => {
     await modal.updateComplete;
 
     const promotions = modal.querySelectorAll("[data-win-cosmetic-promo]");
+    expect(
+      modal.querySelector(
+        'steam-wishlist, a[href*="discord.com/invite/openfront"], iframe[src*="steampowered.com"]',
+      ),
+    ).toBeNull();
     expect(promotions).toHaveLength(3);
     expect(modal.querySelectorAll("cosmetic-card")).toHaveLength(3);
     expect(modal.querySelectorAll("purchase-button")).toHaveLength(3);

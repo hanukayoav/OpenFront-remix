@@ -257,7 +257,7 @@ describe("Solo playtest UX & accessibility regressions", () => {
     });
   });
 
-  describe("3. Homepage source links and upstream signup banner", () => {
+  describe("3. Homepage footer and promotions", () => {
     it("links to the FrontierX fork with a separate upstream OpenFront credit", async () => {
       const footer = new Footer();
       document.body.appendChild(footer);
@@ -273,7 +273,66 @@ describe("Solo playtest UX & accessibility regressions", () => {
         'a[href="https://github.com/openfrontio/OpenFrontIO"]',
       );
       expect(upstreamLink).not.toBeNull();
-      expect(upstreamLink?.textContent).toContain("OpenFront");
+      expect(upstreamLink?.textContent).toContain(
+        "Based on OpenFront (Upstream)",
+      );
+    });
+
+    it("keeps a single language selector and serves branded legal documents from the footer", async () => {
+      const footer = new Footer();
+      document.body.appendChild(footer);
+      await footer.updateComplete;
+
+      expect(footer.querySelectorAll("lang-selector")).toHaveLength(1);
+      expect(footer.textContent).toContain("© FrontierX and Contributors");
+      for (const [key, filename, title] of [
+        ["terms_of_service", "terms-of-service.html", "Terms of Service"],
+        ["privacy_policy", "privacy-policy.html", "Privacy Policy"],
+      ]) {
+        const link = footer.querySelector<HTMLAnchorElement>(
+          `a[data-i18n="main.${key}"]`,
+        )!;
+        expect(link.origin).toBe(window.location.origin);
+        expect(link.pathname).toBe(`/${filename}`);
+        const page = new DOMParser().parseFromString(
+          fs.readFileSync(
+            path.join(process.cwd(), "resources", filename),
+            "utf8",
+          ),
+          "text/html",
+        );
+        expect(page.title).toBe(`${title} | FrontierX`);
+        expect(page.querySelector("main h1")?.textContent).toBe(title);
+        expect(page.querySelector("footer")?.textContent).toContain(
+          "© OpenFront and Contributors",
+        );
+        expect(
+          page.querySelector(
+            'a[href="https://github.com/hanukayoav/OpenFront-remix/issues"]',
+          ),
+        ).not.toBeNull();
+      }
+    });
+
+    it("omits upstream Steam and community promotions from the footer and mobile home", async () => {
+      const footer = new Footer();
+      document.body.appendChild(footer);
+      await footer.updateComplete;
+      const externalLinks = [...footer.querySelectorAll<HTMLAnchorElement>("a")]
+        .filter((link) => link.origin !== window.location.origin)
+        .map((link) => link.href);
+      expect(externalLinks).toEqual([
+        "https://github.com/hanukayoav/OpenFront-remix",
+        "https://github.com/openfrontio/OpenFrontIO",
+      ]);
+      expect(
+        footer.querySelector("steam-wishlist, steam-wishlist-button, iframe"),
+      ).toBeNull();
+      const playPage = fs.readFileSync(
+        path.join(process.cwd(), "src/client/components/PlayPage.ts"),
+        "utf8",
+      );
+      expect(playPage).not.toContain("steam-wishlist");
     });
 
     it("does not mount the upstream marketing-consent-toast on the FrontierX homepage", () => {

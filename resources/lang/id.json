@@ -36,10 +36,9 @@
     "join": "Bergabung ke Lobi",
     "solo": "Solo",
     "game_info": "Informasi Permainan",
-    "wiki": "Wiki",
     "privacy_policy": "Kebijakan Privasi",
     "terms_of_service": "Ketentuan Layanan",
-    "copyright": "© OpenFront™ dan para kontributor",
+    "copyright": "© FrontierX dan para kontributor",
     "play": "Main",
     "news": "Berita",
     "store": "Toko",
@@ -717,7 +716,6 @@
     "not_enough_money": "Uang tidak cukup"
   },
   "win_modal": {
-    "support_openfront": "Dukung OpenFront!",
     "territory_pattern": "Beli skin wilayah untuk bebas iklan!",
     "died": "Anda meninggal",
     "your_team": "Tim Anda menang!",
@@ -730,9 +728,6 @@
     "spectate": "Menonton",
     "requeue": "Main lagi",
     "wishlist": "Wishlist di Steam!",
-    "join_discord": "Gabung Komunitas Discord Kami!",
-    "discord_description": "Terhubung dengan pemain lain, temukan fitur baru, dan menangkan hadiah!",
-    "join_server": "Bergabung dengan Server",
     "youtube_tutorial": "Butuh bantuan?"
   },
   "leaderboard": {
