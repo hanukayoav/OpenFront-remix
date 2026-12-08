@@ -242,10 +242,8 @@ export async function userAuth(
     const jwt = __jwt;
     if (!jwt) {
       if (!shouldRefresh) {
-        console.warn("No JWT found and shouldRefresh is false");
         return false;
       }
-      console.log("No JWT found");
       await refreshJwt();
       return userAuth(false);
     }
@@ -276,7 +274,6 @@ export async function userAuth(
       return false;
     }
     if (Date.now() >= __expiresAt - 3 * 60 * 1000) {
-      console.log("jwt expired or about to expire");
       if (!shouldRefresh) {
         console.error("jwt expired and shouldRefresh is false");
         return false;
@@ -346,13 +343,15 @@ async function doRefreshJwt(): Promise<void> {
     }
   }
   try {
-    console.log("Refreshing jwt");
     const response = await fetch(getApiBase() + "/auth/refresh", {
       method: "POST",
       credentials: "include",
     });
     if (response.status !== 200) {
-      console.warn("Refresh failed", response.status);
+      // 401 is expected when no refresh cookie is present (signed-out browser).
+      if (response.status !== 401) {
+        console.warn("Refresh failed", response.status);
+      }
       clearLocalSession();
       return;
     }
@@ -363,7 +362,6 @@ async function doRefreshJwt(): Promise<void> {
       return;
     }
     __expiresAt = Date.now() + expiresIn * 1000;
-    console.log("Refresh succeeded");
     __jwt = jwt;
     broadcastSessionUpdate(jwt, __expiresAt);
   } catch (e) {

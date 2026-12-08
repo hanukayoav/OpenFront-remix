@@ -271,4 +271,37 @@ describe("Client Guest Session & FrontierAuth integration", () => {
       });
     }
   });
+
+  it("stays quiet in the console during normal signed-out userAuth checks", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "missing_refresh_token" }), {
+        status: 401,
+      }),
+    );
+
+    expect(await userAuth()).toBe(false);
+    expect(await userAuth(false)).toBe(false);
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(warnSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("still logs unexpected server and network errors during refresh", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("Internal Error", { status: 500 }))
+      .mockRejectedValueOnce(new Error("network down"));
+
+    expect(await userAuth()).toBe(false);
+    expect(warnSpy).toHaveBeenCalledWith("Refresh failed", 500);
+
+    expect(await userAuth()).toBe(false);
+    expect(errorSpy).toHaveBeenCalledWith("Refresh failed", expect.any(Error));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
