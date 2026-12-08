@@ -21,11 +21,43 @@ import {
   getResourcesDir,
   writePublicAssetManifest,
 } from "./src/server/PublicAssetManifest";
+import {
+  applyStaticAssetCacheControl,
+  LEGAL_PUBLIC_FILES,
+} from "./src/server/StaticAssetCache";
 import { validateBrandingSvgAssets } from "./src/server/SvgValidation";
 
 // Vite already handles these, but its good practice to define them explicitly
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function serveLegalPages(resourcesDir: string): Plugin {
+  return {
+    name: "serve-legal-pages",
+    enforce: "pre",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        // The index template plugin may rewrite HTML requests before this runs.
+        const requested = req.originalUrl ?? req.url ?? "/";
+        const filename = new URL(requested, "http://localhost").pathname.slice(
+          1,
+        );
+        if (!LEGAL_PUBLIC_FILES.has(filename)) return next();
+        const mime = lookupMime(filename);
+        if (mime) res.setHeader("Content-Type", `${mime}; charset=utf-8`);
+        applyStaticAssetCacheControl(res.setHeader.bind(res), `/${filename}`);
+        if (req.method === "HEAD") {
+          res.end();
+          return;
+        }
+        fs.createReadStream(path.join(resourcesDir, filename))
+          .on("error", next)
+          .pipe(res);
+      });
+    },
+  };
+}
 
 function serveProprietaryDir(
   proprietaryDir: string,
@@ -281,6 +313,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       ...(!isProduction
         ? [
+            serveLegalPages(resourcesDir),
             serveProprietaryDir(proprietaryDir, resourcesDir),
             randomWorkerCreateProxy(devNumWorkers),
             steamLinkAliasRedirect(),

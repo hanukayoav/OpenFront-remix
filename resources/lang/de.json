@@ -521,7 +521,6 @@
     "not_enough_money": "Nicht genug Geld"
   },
   "win_modal": {
-    "territory_pattern": "Kaufe ein Gebietsmuster, um werbefrei zu spielen!",
     "died": "Du bist gestorben",
     "your_team": "Dein Team hat gewonnen!",
     "other_team": "Team {team} hat gewonnen!",

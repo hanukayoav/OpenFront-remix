@@ -6,6 +6,7 @@ import {
   encodeAssetPath,
   normalizeAssetPath,
 } from "../core/AssetUrls";
+import { LEGAL_PUBLIC_FILES } from "./StaticAssetCache";
 
 const HASHED_PUBLIC_ASSET_GLOBS = [
   "changelog.md",
@@ -24,12 +25,10 @@ const HASHED_PUBLIC_ASSET_GLOBS = [
 ] as const;
 
 const ROOT_PUBLIC_FILES = new Set([
+  ...LEGAL_PUBLIC_FILES,
   "LICENSE",
   "ads.txt",
-  "legal.css",
-  "privacy-policy.html",
   "robots.txt",
-  "terms-of-service.html",
   "version.txt",
 ]);
 

@@ -465,7 +465,6 @@
     "not_enough_money": "Ni dovolj denarja"
   },
   "win_modal": {
-    "territory_pattern": "Kupite vzorec teritorija, da podprete OpenFront!",
     "died": "Umrl si",
     "your_team": "Vaša ekipa je zmagala!",
     "other_team": "Ekipa {team} je zmagala!",

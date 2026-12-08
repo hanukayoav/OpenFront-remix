@@ -776,7 +776,6 @@
     "not_enough_money": "金钱不足"
   },
   "win_modal": {
-    "territory_pattern": "购买皮肤即可去除广告！",
     "died": "你已经死了",
     "your_team": "你的队伍获胜了！",
     "other_team": "{team} 队获胜了！",

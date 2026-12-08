@@ -1,8 +1,8 @@
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-const LEGAL_PATHS = new Set([
-  "/legal.css",
-  "/privacy-policy.html",
-  "/terms-of-service.html",
+export const LEGAL_PUBLIC_FILES: ReadonlySet<string> = new Set([
+  "legal.css",
+  "privacy-policy.html",
+  "terms-of-service.html",
 ]);
 
 function stripQueryString(urlPath: string): string {
@@ -17,7 +17,10 @@ export function getStaticAssetCacheControl(
   }
 
   const normalizedPath = stripQueryString(urlPath);
-  if (LEGAL_PATHS.has(normalizedPath)) {
+  if (
+    normalizedPath.startsWith("/") &&
+    LEGAL_PUBLIC_FILES.has(normalizedPath.slice(1))
+  ) {
     return "no-cache";
   }
   if (
