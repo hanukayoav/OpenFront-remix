@@ -90,6 +90,18 @@ export class NationsMapCanvas extends LitElement {
     super.disconnectedCallback();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    if (this.baseMapCanvas) {
+      this.baseMapCanvas.width = 0;
+      this.baseMapCanvas.height = 0;
+      this.baseMapCanvas = null;
+    }
+    if (this.highlightCanvas) {
+      this.highlightCanvas.width = 0;
+      this.highlightCanvas.height = 0;
+      this.highlightCanvas = null;
+    }
+    this.baseMapBuilt = false;
+    this.highlightForIndex = -1;
   }
 
   protected updated(changed: Map<string, unknown>): void {
@@ -405,7 +417,11 @@ export class NationsMapCanvas extends LitElement {
 
   private draw(): void {
     const canvas = this.canvasEl;
-    if (!canvas || !this.baseMapCanvas || !this.nationsData) return;
+    if (!canvas || !this.nationsData) return;
+    if (!this.baseMapCanvas) {
+      this.ensureBaseMap();
+    }
+    if (!this.baseMapCanvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 

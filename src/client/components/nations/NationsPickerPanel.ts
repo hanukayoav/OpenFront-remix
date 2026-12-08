@@ -89,6 +89,16 @@ export class NationsPickerPanel extends LitElement {
     this.searchOpen = true;
   };
 
+  private blurTimeoutId: number | null = null;
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.blurTimeoutId !== null) {
+      window.clearTimeout(this.blurTimeoutId);
+      this.blurTimeoutId = null;
+    }
+  }
+
   private handleSearchKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       this.searchOpen = false;
@@ -166,11 +176,19 @@ export class NationsPickerPanel extends LitElement {
                   .value=${this.searchQuery}
                   @input=${this.handleSearchInput}
                   @focus=${() => {
+                    if (this.blurTimeoutId !== null) {
+                      window.clearTimeout(this.blurTimeoutId);
+                      this.blurTimeoutId = null;
+                    }
                     this.searchOpen = true;
                   }}
                   @blur=${() => {
                     // Delay slightly so click inside dropdown registers
-                    setTimeout(() => {
+                    if (this.blurTimeoutId !== null) {
+                      window.clearTimeout(this.blurTimeoutId);
+                    }
+                    this.blurTimeoutId = window.setTimeout(() => {
+                      this.blurTimeoutId = null;
                       this.searchOpen = false;
                     }, 160);
                   }}

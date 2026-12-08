@@ -48,33 +48,41 @@ export class FetchNationsDataLoader implements NationsDataLoader {
 
   public loadDataset(): Promise<NationsDataset> {
     this.datasetPromise ??= (async () => {
-      const url = resolveRuntimeAssetUrl(DATASET_ASSET_PATH);
-      const response = await fetch(url);
-      if (!response.ok) {
+      try {
+        const url = resolveRuntimeAssetUrl(DATASET_ASSET_PATH);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(
+            `Failed to load Nations dataset from ${url}: ${response.status} ${response.statusText}`,
+          );
+        }
+        const data = (await response.json()) as NationsDataset;
+        this.cachedDataset = data;
+        return data;
+      } catch (err) {
         this.datasetPromise = null;
-        throw new Error(
-          `Failed to load Nations dataset from ${url}: ${response.status} ${response.statusText}`,
-        );
+        throw err;
       }
-      const data = (await response.json()) as NationsDataset;
-      this.cachedDataset = data;
-      return data;
     })();
     return this.datasetPromise;
   }
 
   public loadOwnershipGrid(): Promise<DecodedOwnershipGrid> {
     this.gridPromise ??= (async () => {
-      const url = resolveRuntimeAssetUrl(OWNERSHIP_ASSET_PATH);
-      const response = await fetch(url);
-      if (!response.ok) {
+      try {
+        const url = resolveRuntimeAssetUrl(OWNERSHIP_ASSET_PATH);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(
+            `Failed to load Nations ownership grid from ${url}: ${response.status} ${response.statusText}`,
+          );
+        }
+        const buf = new Uint8Array(await response.arrayBuffer());
+        return decodeNationsOwnershipRle(buf);
+      } catch (err) {
         this.gridPromise = null;
-        throw new Error(
-          `Failed to load Nations ownership grid from ${url}: ${response.status} ${response.statusText}`,
-        );
+        throw err;
       }
-      const buf = new Uint8Array(await response.arrayBuffer());
-      return decodeNationsOwnershipRle(buf);
     })();
     return this.gridPromise;
   }
