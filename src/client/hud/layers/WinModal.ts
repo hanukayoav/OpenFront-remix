@@ -12,6 +12,7 @@ import { GameUpdateType } from "../../../core/game/GameUpdates";
 import { getUserMe } from "../../Api";
 import "../../components/CosmeticCard";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
+import "../../components/PlayerFeedback";
 import "../../components/PurchaseButton";
 import { Controller } from "../../Controller";
 import {
@@ -66,6 +67,9 @@ export class WinModal extends LitElement implements Controller {
         <h2 class="m-0 mb-4 text-[26px] text-center text-white shrink-0">
           ${this._title || ""}
         </h2>
+        ${this.isVisible
+          ? html`<player-feedback class="mb-2 self-center"></player-feedback>`
+          : nothing}
         <div class="min-h-0 flex-1 overflow-y-auto pr-0.5">
           ${this.innerHtml()}
         </div>
@@ -198,7 +202,6 @@ export class WinModal extends LitElement implements Controller {
 
   async show() {
     crazyGamesSDK.gameplayStop();
-    await this.loadPatternContent();
     // Check if this is a ranked game
     this.isRankedGame =
       this.game.config().gameConfig().rankedType !== undefined;
@@ -212,6 +215,7 @@ export class WinModal extends LitElement implements Controller {
       this.showButtons = true;
       this.requestUpdate();
     }, 3000);
+    await this.loadPatternContent();
   }
 
   hide() {

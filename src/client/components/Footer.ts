@@ -1,6 +1,7 @@
 import { html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
 import { assetUrl } from "../../core/AssetUrls";
+import "./PlayerFeedback";
 
 @customElement("page-footer")
 export class Footer extends LitElement {
@@ -13,6 +14,9 @@ export class Footer extends LitElement {
       <footer
         class="[.in-game_&]:hidden relative z-50 grid w-full shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border-t border-white/10 bg-zinc-900/90 px-3 pb-3 pt-1 text-white/70 backdrop-blur-md lg:px-4"
       >
+        <player-feedback
+          class="col-start-1 row-start-1 justify-self-start"
+        ></player-feedback>
         <a
           href="https://github.com/hanukayoav/OpenFront-remix"
           target="_blank"

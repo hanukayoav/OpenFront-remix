@@ -215,6 +215,7 @@ export class LangSelector extends LitElement {
       "leaderboard-clan-table",
       "build-menu",
       "win-modal",
+      "player-feedback",
       "game-starting-modal",
       "top-bar",
       "player-panel",
