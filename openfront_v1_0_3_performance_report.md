@@ -1,4 +1,4 @@
-# OpenFront Remix v1.0.3 — Large-Scale Performance Optimization Report
+# OpenFront Remix v1.0.3: Large-Scale Performance Optimization Report
 
 **Author**: Senior TypeScript Simulation & WebGL Performance Engineering  
 **Target Release**: v1.0.3  
@@ -17,7 +17,7 @@ In OpenFront Remix single-player matches with 0 AI bots, constructing 50–100 t
 A thorough profiling and performance investigation was conducted on the production World map (2000×1000, ~650,000 land tiles). The root causes were identified in `TankExecution.ts`, `TankFactoryExecution.ts`, and the client-side `DualLayerSetup.ts` rendering synchronization loop.
 
 **Results of v1.0.3 Optimizations**:
-- **Simulation Tick Latency (100 factories / 500 tanks)**: Mean tick time dropped from **16.58 ms** (with periodic spikes exceeding **32 ms**) to **0.29 ms** (p95: **0.84 ms**, max: **5.39 ms**) — a **57× speedup** on worst-case simulation spikes and an **8× speedup** across sustained ticks.
+- **Simulation Tick Latency (100 factories / 500 tanks)**: Mean tick time dropped from **16.58 ms** (with periodic spikes exceeding **32 ms**) to **0.29 ms** (p95: **0.84 ms**, max: **5.39 ms**), achieving a **57× speedup** on worst-case simulation spikes and an **8× speedup** across sustained ticks.
 - **Simulation Tick Rate**: Locked at a flawless **10.0 TPS** (100% of theoretical target).
 - **Client Frame Rate**: Maintained **148.6–152.4 FPS** in real browser execution with a median frame time of **6.50 ms** and p95 frame time of **7.10 ms**, with **0 dropped frames** and **0 browser Long Tasks** (> 50 ms).
 - **Gameplay Integrity**: 100% preserved. Determinism, pathfinding correctness, factory production limits (max 5 tanks per factory), auto-replacement on destruction, and victory/supply-drop mechanics remain strictly authoritative and intact.
@@ -70,7 +70,7 @@ Deterministic local test scenarios (0, 10, 25, 50, 75, and 100 tank factories) w
 ## 3. Optimization Architecture & Implementation Details
 
 ### A. Zero-Allocation Generational A* (`FastTankAStar`)
-File: [`src/core/execution/TankExecution.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/core/execution/TankExecution.ts)
+File: [`src/core/execution/TankExecution.ts`](src/core/execution/TankExecution.ts)
 
 Replaced dynamically allocated `Map`, `Set`, and heap objects with a persistent, generational search context (`FastTankAStar`):
 - **Generational Stamping**: Preallocated flat typed arrays sized to `mapW * mapH`:
@@ -82,7 +82,7 @@ Replaced dynamically allocated `Map`, `Set`, and heap objects with a persistent,
 - **Result**: **2.33× faster** execution per search and **0 heap allocations** per pathfind.
 
 ### B. Excess Tank Waypoint Modulo Replication
-File: [`src/core/execution/TankExecution.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/core/execution/TankExecution.ts)
+File: [`src/core/execution/TankExecution.ts`](src/core/execution/TankExecution.ts)
 
 When `numTanks > waypoints.length`, waypoints are replicated evenly:
 ```ts
@@ -98,7 +98,7 @@ if (numTanks >= N) {
 Every tank is guaranteed an assigned target waypoint. Zero tanks remain unassigned (`targetWaypoint === null`), permanently extinguishing the runaway slotting spin loop.
 
 ### C. Route Preservation Across Slotting Intervals
-File: [`src/core/execution/TankExecution.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/core/execution/TankExecution.ts)
+File: [`src/core/execution/TankExecution.ts`](src/core/execution/TankExecution.ts)
 
 Tanks marching towards their border waypoint no longer invalidate their routes when the target waypoint remains unchanged:
 ```ts
@@ -112,12 +112,12 @@ if (this.targetWaypoint !== chosen) {
 If a tank's target waypoint is still `chosen`, it continues along its current calculated path, eliminating the synchronized 500-tank A* surge every 10 ticks.
 
 ### D. Zero-Allocation Flag-Based Greedy Assignment
-File: [`src/core/execution/TankExecution.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/core/execution/TankExecution.ts)
+File: [`src/core/execution/TankExecution.ts`](src/core/execution/TankExecution.ts)
 
 Replaced `available.splice()` with a reusable `Uint8Array(waypoints.length)` tracking mask. If distinct waypoints are exhausted, tanks fall back to the nearest border waypoint without array re-allocations.
 
 ### E. In-Place Factory Tank Compaction
-File: [`src/core/execution/TankFactoryExecution.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/core/execution/TankFactoryExecution.ts)
+File: [`src/core/execution/TankFactoryExecution.ts`](src/core/execution/TankFactoryExecution.ts)
 
 Replaced per-tick `this.tanks = this.tanks.filter(...)` array allocation with an in-place two-pointer compaction:
 ```ts
@@ -132,7 +132,7 @@ this.tanks.length = activeCount;
 ```
 
 ### F. Client Dynamic Canvas Object Pooling & Throttled VFX
-Files: [`src/client/graphics/engine/DualLayerSetup.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/client/graphics/engine/DualLayerSetup.ts) & [`src/client/graphics/engine/DualLayerEngine.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/src/client/graphics/engine/DualLayerEngine.ts)
+Files: [`src/client/graphics/engine/DualLayerSetup.ts`](src/client/graphics/engine/DualLayerSetup.ts) & [`src/client/graphics/engine/DualLayerEngine.ts`](src/client/graphics/engine/DualLayerEngine.ts)
 
 - **Canvas Item Pooling**: Preallocated `activeUnitsPool: DynamicUnitItem[]` in `setupDualLayerEngine`. Reuses existing object instances in-place across simulation sync ticks.
 - **Trail Particle Throttling**: Limited trail particle spawns to `MAX_TRAIL_PARTICLES_PER_TICK = 6` per sync tick, preventing hundreds of simultaneous particle bursts while preserving smooth unit motion trails.
@@ -198,7 +198,7 @@ v1.0.3:    |== 6.5ms p50 ==| 7.1ms p95 | 7.5ms max
 ## 6. Automated Regression Testing & Verification
 
 A dedicated automated test suite was authored to permanently prevent regression of large-scale factory and unit performance:
-[`tests/LargeScaleOptimization.test.ts`](file:///c:/Users/USER/Projects/OpenFront-remix/tests/LargeScaleOptimization.test.ts)
+[`tests/LargeScaleOptimization.test.ts`](tests/LargeScaleOptimization.test.ts)
 
 Test scenarios verified:
 1. **Waypoint Allocation with Excess Tanks ($T > N$)**: Verifies that when tanks outnumber hostile border waypoints (e.g. 25 tanks vs 5 waypoints), all tanks receive valid targets and zero tanks have `targetWaypoint === null`.
@@ -207,13 +207,13 @@ Test scenarios verified:
 4. **Authoritative Simulation Determinism**: Two independent game simulations started with identical configurations yield bit-for-bit identical unit states, positions, and tile ownership across 30 ticks.
 
 ### Test Suite Execution Summary
-- **Core / Client Tests**: `vitest run` — **276 test files, 3,097 tests passed** (0 failed).
-- **Server Tests**: `vitest run tests/server` — **35 test files, 319 tests passed** (0 failed).
+- **Core / Client Tests**: `vitest run`: **276 test files, 3,097 tests passed** (0 failed).
+- **Server Tests**: `vitest run tests/server`: **35 test files, 319 tests passed** (0 failed).
 - **Total Repository Tests**: **311 test files, 3,416 tests passed** (100% pass rate).
-- **TypeScript Static Verification**: `tsc --noEmit` — 0 errors.
-- **Linter**: `npm run lint` (`oxlint` + `eslint`) — 0 errors, 0 warnings.
-- **Code Formatter**: `prettier --check` — All files matched.
-- **Production Build**: `npm run build-prod` — Succeeded with exit code 0.
+- **TypeScript Static Verification**: `tsc --noEmit`: 0 errors.
+- **Linter**: `npm run lint` (`oxlint` + `eslint`): 0 errors, 0 warnings.
+- **Code Formatter**: `prettier --check`: All files matched.
+- **Production Build**: `npm run build-prod`: Succeeded with exit code 0.
 
 ---
 
@@ -221,7 +221,7 @@ Test scenarios verified:
 
 ### Public Server Diagnostics
 Non-invasive diagnostics were conducted against `https://openfront-2.duckdns.org`:
-- **Server IP**: `161.33.78.65` (Oracle Cloud Infrastructure, US East / Ashburn).
+- **Server IP**: `<OCI_SERVER_IP>` (Oracle Cloud Infrastructure, US East / Ashburn).
 - **Network Status**: Port 443 open and responsive. Nginx 1.24.0 on Ubuntu reverse proxying to Node/Express backend.
 - **HTTP Status**: Returns `HTTP/1.1 200 OK` with valid HTML body (`153,031 bytes`).
 - **SSL/TLS Certificate**:
@@ -234,7 +234,7 @@ Non-invasive diagnostics were conducted against `https://openfront-2.duckdns.org
 1. **Network Filtering Profile**: Most institutional educational networks (schools, colleges, universities) deploy Next-Generation Firewalls (NGFW) and Web Content Filters (e.g. Fortinet FortiGate, Palo Alto Networks, Cisco Umbrella, Lightspeed Systems, Zscaler, Securly).
 2. **Dynamic DNS Domain Classification**: Institutional security policies categorize the parent domain `*.duckdns.org` (and other free DDNS providers like `*.no-ip.com`, `*.ddns.net`) under **"Dynamic DNS" / "High-Risk Uncategorized"**. This category is blocked by default to prevent Command-and-Control (C2) communication, phishing, and unvetted student proxies.
 3. **Mechanism of `ERR_CONNECTION_RESET`**:
-   - The student device initiates a standard TCP handshake with `161.33.78.65:443` (SYN $\to$ SYN-ACK $\to$ ACK).
+   - The student device initiates a standard TCP handshake with `<OCI_SERVER_IP>:443` (SYN $\to$ SYN-ACK $\to$ ACK).
    - The browser sends the TLS `Client Hello` packet. The `Server Name Indication` (SNI) header transmits `openfront-2.duckdns.org` in plaintext.
    - The school firewall's Deep Packet Inspection (DPI) engine intercepts the SNI extension matching `*.duckdns.org`.
    - Because the firewall cannot inject an HTTP 403 block page without decrypting TLS (which requires school-managed root certificates not present on student personal devices), it forcibly terminates the connection by sending an immediate **TCP RST (Reset)** packet to both client and server.
@@ -247,7 +247,7 @@ Non-invasive diagnostics were conducted against `https://openfront-2.duckdns.org
 To request access from school IT administrators through official channels without attempting to circumvent filters:
 - **Service Name**: OpenFront Strategy Simulation Game
 - **Domain Name**: `openfront-2.duckdns.org`
-- **Destination IP**: `161.33.78.65`
+- **Destination IP**: `<OCI_SERVER_IP>`
 - **Protocol / Port**: TCP 443 (HTTPS and secure WebSocket WSS)
 - **Purpose**: Academic / project demonstration of real-time multi-agent strategy simulation and WebGL rendering engine.
 
