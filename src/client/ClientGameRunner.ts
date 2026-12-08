@@ -1005,7 +1005,7 @@ export class ClientGameRunner {
       const nations = this.gameView.config().isNationsScenario();
       this.soloHud = document.createElement("aside");
       this.soloHud.className =
-        "pointer-events-none fixed inset-x-0 top-[calc(3.25rem+env(safe-area-inset-top))] z-[250] mx-auto flex w-[min(22rem,calc(100vw-1rem))] flex-col items-center gap-2 lg:top-4";
+        "pointer-events-none fixed inset-x-0 top-[calc(5.25rem+env(safe-area-inset-top))] z-[250] mx-auto flex w-[min(22rem,calc(100vw-1rem))] flex-col items-center gap-2";
       document.body.append(this.soloHud);
       if (nations) {
         this.nationsHud = new NationsHud(
